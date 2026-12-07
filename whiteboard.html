@@ -173,6 +173,19 @@
     // 状態管理
     // =========================================================
     const PEER_PREFIX = "math-wb-room-";
+    // PEER_PREFIX のすぐ下に追加
+    const PEER_CONFIG = {
+      debug: 2,
+      config: {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" },
+          { urls: "stun:stun2.l.google.com:19302" },
+          { urls: "stun:global.stun.twilio.com:3478" }
+        ]
+      }
+    };
+
     const LOGICAL_SIZE = 1000; // 1:1 の論理座標系
 
     let peer = null;
@@ -259,7 +272,7 @@
       roomCode = String(Math.floor(100000 + Math.random() * 900000));
       showLobbyStatus("ルームを作成中... / Creating room...");
 
-      peer = new Peer(PEER_PREFIX + roomCode, { debug: 1 });
+      peer = new Peer(PEER_PREFIX + roomCode, PEER_CONFIG);
 
       peer.on("open", () => {
         enterBoardScreen();
@@ -285,24 +298,35 @@
       });
     }
 
+    // joinRoom(code) を丸ごと差し替え（タイムアウトと詳細エラー表示を追加）
     function joinRoom(code) {
       role = "student";
-      setColor("#0f172a"); // 生徒は黒をデフォルト
+      setColor("#0f172a");
       roomCode = code;
       showLobbyStatus("ルーム " + code + " に接続中... / Connecting...");
-
-      peer = new Peer(undefined, { debug: 1 });
-
+    
+      if (peer) peer.destroy();
+      peer = new Peer(undefined, PEER_CONFIG);
+    
+      const timeoutId = setTimeout(() => {
+        if (!conn || !conn.open) {
+          showLobbyError("接続がタイムアウトしました。Safariで開き直すか、Wi-Fi環境を確認してください。");
+        }
+      }, 10000);
+    
       peer.on("open", () => {
         conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
+        conn.on("open", () => clearTimeout(timeoutId));
         setupConnectionHandlers(conn);
       });
-
+    
       peer.on("error", (err) => {
+        clearTimeout(timeoutId);
         console.error(err);
-        showLobbyError("ルームが見つからないか接続できませんでした。番号を確認してください。(" + err.type + ")");
+        showLobbyError("接続失敗 (" + err.type + ")：ルーム番号を確認するか、先生側を開き直してください。");
       });
     }
+
 
     function setupConnectionHandlers(c) {
       c.on("open", () => {

@@ -2292,9 +2292,23 @@
       statusEl.classList.remove("hidden");
 
       try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const pass = prompt("Teacher Password / 先生用パスワードを入力してください");
+        if (!pass) {
+          statusEl.classList.add("hidden");
+          return;
+        }
+
+        const sep = url.includes("?") ? "&" : "?";
+        const res = await fetch(`${url}${sep}key=${encodeURIComponent(pass)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`); // ← ここに移動！
         const data = await res.json();
+
+        if (data.error) {
+          statusEl.textContent = "❌ パスワードが違います / Wrong password";
+          statusEl.className = "text-xs font-bold text-rose-600";
+          return;
+        }
+
         const records = Array.isArray(data) ? data : (data.records || []);
         statusEl.textContent = `✓ ${records.length} 件の結果を取得しました。`;
         statusEl.className = "text-xs font-bold text-emerald-600";

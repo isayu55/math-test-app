@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Sync Whiteboard / リアルタイムホワイトボード</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🖍️</text></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      background-color: #f1f5f9;
+    }
+    #board-wrapper {
+      position: relative;
+      background-color: #ffffff;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.12);
+      border-radius: 12px;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(99, 102, 241, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(99, 102, 241, 0.12) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    #draw-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .tool-btn {
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    .tool-btn:active {
+      transform: scale(0.92);
+    }
+    .color-dot.active {
+      outline: 3px solid #6366f1;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="flex flex-col text-slate-800 font-sans">
+
+  <!-- ========== 1. 接続ロビー画面 ========== -->
+  <div id="lobby-screen" class="flex-1 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl p-6 space-y-6 border border-slate-200">
+      <div class="text-center space-y-1">
+        <div class="text-4xl">🖍️</div>
+        <h1 class="text-xl font-bold text-slate-900">Sync Whiteboard</h1>
+        <p class="text-xs text-slate-500">先生・生徒 リアルタイム同期ホワイトボード</p>
+      </div>
+
+      <!-- 先生用：ルーム作成 -->
+      <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-100 space-y-3">
+        <div class="text-sm font-bold text-indigo-900">👩‍🏫 Teacher / 先生（ルームを作る）</div>
+        <p class="text-xs text-indigo-700 leading-relaxed">
+          ルーム番号を発行します。発行されたリンクまたは6桁の番号を生徒に共有してください。
+        </p>
+        <button id="btn-create-room" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm active:scale-[0.98] transition">
+          Create Room / ルームを作成
+        </button>
+      </div>
+
+      <!-- 生徒用：ルーム参加 -->
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+        <div class="text-sm font-bold text-slate-800">📱 Student / 生徒（ルームに参加）</div>
+        <div class="flex gap-2">
+          <input
+            id="input-room-code"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="6-digit code / 6桁の番号"
+            class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-center font-mono text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+          />
+          <button id="btn-join-room" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm shadow-sm active:scale-[0.98] transition">
+            Join / 参加
+          </button>
+        </div>
+      </div>
+
+      <div id="lobby-status" class="hidden text-center text-xs font-bold text-indigo-600 animate-pulse"></div>
+      <div id="lobby-error" class="hidden text-center text-xs font-bold text-rose-600 bg-rose-50 p-2.5 rounded-lg"></div>
+    </div>
+  </div>
+
+  <!-- ========== 2. ホワイトボード本体 ========== -->
+  <div id="board-screen" class="hidden flex-1 flex flex-col h-[100dvh] w-full">
+
+    <!-- 上部ヘッダー -->
+    <header class="shrink-0 bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 z-10">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="conn-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 shrink-0">
+          <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <span id="conn-text">待機中</span>
+        </span>
+        <span id="room-label" class="font-mono font-bold text-sm text-slate-700 truncate"></span>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-copy-link" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs border border-indigo-200 tool-btn">
+          🔗 Copy Link
+        </button>
+        <button id="btn-save-png" title="Save Image / 画像保存" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs tool-btn">
+          💾
+        </button>
+      </div>
+    </header>
+
+    <!-- 中央キャンバスエリア -->
+    <main id="canvas-stage" class="flex-1 flex items-center justify-center p-2 sm:p-4 overflow-hidden relative">
+      <div id="board-wrapper" class="grid-bg">
+        <canvas id="draw-canvas"></canvas>
+      </div>
+    </main>
+
+    <!-- 下部ツールバー（iPhone片手操作しやすい配置） -->
+    <footer class="shrink-0 bg-white border-t border-slate-200 px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-2 z-10">
+      <!-- 1段目：色・ペン/消しゴム・太さ -->
+      <div class="flex items-center justify-between gap-2 max-w-2xl mx-auto">
+        <!-- 色選択 -->
+        <div class="flex items-center gap-2.5 pl-1">
+          <button class="color-dot w-7 h-7 rounded-full bg-slate-900 tool-btn" data-color="#0f172a" aria-label="Black"></button>
+          <button class="color-dot w-7 h-7 rounded-full bg-rose-600 tool-btn" data-color="#e11d48" aria-label="Red"></button>
+          <button class="color-dot w-7 h-7 rounded-full bg-blue-600 tool-btn" data-color="#2563eb" aria-label="Blue"></button>
+          <button class="color-dot w-7 h-7 rounded-full bg-emerald-600 tool-btn" data-color="#059669" aria-label="Green"></button>
+        </div>
+
+        <!-- ペン・消しゴム・太さ -->
+        <div class="flex items-center gap-1.5">
+          <button id="btn-tool-pen" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white tool-btn">✏️ Pen</button>
+          <button id="btn-tool-eraser" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 tool-btn">🧽 Eraser</button>
+          <button id="btn-size" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 tool-btn min-w-[44px]">中</button>
+        </div>
+      </div>
+
+      <!-- 2段目：ページ切替・方眼・Undo・全消去 -->
+      <div class="flex items-center justify-between gap-2 max-w-2xl mx-auto">
+        <!-- ページ管理 -->
+        <div class="flex items-center gap-1 bg-slate-100 rounded-lg p-0.5">
+          <button id="btn-prev-page" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-700 hover:bg-white tool-btn">◀</button>
+          <span id="page-indicator" class="px-2 text-xs font-mono font-bold text-slate-700">1 / 1</span>
+          <button id="btn-next-page" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-700 hover:bg-white tool-btn">▶</button>
+          <button id="btn-add-page" class="px-2 py-1 rounded-md text-xs font-bold bg-indigo-100 text-indigo-700 hover:bg-indigo-200 tool-btn">＋</button>
+        </div>
+
+        <!-- 補助操作 -->
+        <div class="flex items-center gap-1.5">
+          <button id="btn-grid" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 tool-btn">＃ 方眼</button>
+          <button id="btn-undo" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 tool-btn">↩ 戻す</button>
+          <button id="btn-clear" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 tool-btn">🗑️ 消去</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================
+    // 状態管理
+    // =========================================================
+    const PEER_PREFIX = "math-wb-room-";
+    const LOGICAL_SIZE = 1000; // 1:1 の論理座標系
+
+    let peer = null;
+    let conn = null;
+    let role = "teacher"; // "teacher" | "student"
+    let roomCode = "";
+    let myClientId = Math.random().toString(36).slice(2, 9);
+
+    // ページごとのストローク配列: pages[pageIndex] = [ { id, author, tool, color, width, points:[{x,y}] } ]
+    let pages = [[]];
+    let currentPage = 0;
+
+    // 描画ツール状態
+    let currentTool = "pen"; // "pen" | "eraser"
+    let currentColor = "#e11d48";
+    const SIZE_PRESETS = [
+      { label: "細", pen: 2.5, eraser: 18 },
+      { label: "中", pen: 4.5, eraser: 30 },
+      { label: "太", pen: 8.0, eraser: 48 }
+    ];
+    let sizeIndex = 1;
+    let showGrid = true;
+
+    // 描画中状態
+    let isDrawing = false;
+    let activeStroke = null;
+    let remoteActiveStrokes = new Map(); // strokeId -> stroke object
+
+    // DOM参照
+    const lobbyScreen = document.getElementById("lobby-screen");
+    const boardScreen = document.getElementById("board-screen");
+    const lobbyStatus = document.getElementById("lobby-status");
+    const lobbyError = document.getElementById("lobby-error");
+    const inputRoomCode = document.getElementById("input-room-code");
+
+    const connBadge = document.getElementById("conn-badge");
+    const connDot = document.getElementById("conn-dot");
+    const connText = document.getElementById("conn-text");
+    const roomLabel = document.getElementById("room-label");
+
+    const canvasStage = document.getElementById("canvas-stage");
+    const boardWrapper = document.getElementById("board-wrapper");
+    const canvas = document.getElementById("draw-canvas");
+    const ctx = canvas.getContext("2d");
+
+    // =========================================================
+    // 初期化 & URLパラメータチェック (?room=123456)
+    // =========================================================
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramRoom = urlParams.get("room");
+    if (paramRoom && /^\d{6}$/.test(paramRoom)) {
+      inputRoomCode.value = paramRoom;
+      window.addEventListener("load", () => joinRoom(paramRoom));
+    }
+
+    document.getElementById("btn-create-room").addEventListener("click", createRoom);
+    document.getElementById("btn-join-room").addEventListener("click", () => {
+      const code = inputRoomCode.value.trim();
+      if (!/^\d{6}$/.test(code)) {
+        showLobbyError("6桁の数字を入力してください / Enter a 6-digit code");
+        return;
+      }
+      joinRoom(code);
+    });
+
+    function showLobbyStatus(msg) {
+      lobbyError.classList.add("hidden");
+      lobbyStatus.textContent = msg;
+      lobbyStatus.classList.remove("hidden");
+    }
+
+    function showLobbyError(msg) {
+      lobbyStatus.classList.add("hidden");
+      lobbyError.textContent = msg;
+      lobbyError.classList.remove("hidden");
+    }
+
+    // =========================================================
+    // PeerJS 接続処理
+    // =========================================================
+    function createRoom() {
+      role = "teacher";
+      setColor("#e11d48"); // 先生は赤をデフォルト
+      roomCode = String(Math.floor(100000 + Math.random() * 900000));
+      showLobbyStatus("ルームを作成中... / Creating room...");
+
+      peer = new Peer(PEER_PREFIX + roomCode, { debug: 1 });
+
+      peer.on("open", () => {
+        enterBoardScreen();
+        setConnectionStatus("waiting", "生徒の接続待ち / Waiting...");
+      });
+
+      peer.on("connection", (incomingConn) => {
+        if (conn && conn.open) {
+          conn.close();
+        }
+        conn = incomingConn;
+        setupConnectionHandlers(conn);
+      });
+
+      peer.on("error", (err) => {
+        console.error(err);
+        if (err.type === "unavailable-id") {
+          peer.destroy();
+          createRoom();
+        } else {
+          showLobbyError("接続エラーが発生しました。再読み込みして試してください。(" + err.type + ")");
+        }
+      });
+    }
+
+    function joinRoom(code) {
+      role = "student";
+      setColor("#0f172a"); // 生徒は黒をデフォルト
+      roomCode = code;
+      showLobbyStatus("ルーム " + code + " に接続中... / Connecting...");
+
+      peer = new Peer(undefined, { debug: 1 });
+
+      peer.on("open", () => {
+        conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
+        setupConnectionHandlers(conn);
+      });
+
+      peer.on("error", (err) => {
+        console.error(err);
+        showLobbyError("ルームが見つからないか接続できませんでした。番号を確認してください。(" + err.type + ")");
+      });
+    }
+
+    function setupConnectionHandlers(c) {
+      c.on("open", () => {
+        enterBoardScreen();
+        setConnectionStatus("connected", "接続中 / Connected");
+        // ホストなら現在の全ページ・全ストロークを即同期
+        if (role === "teacher") {
+          sendData({ type: "sync_all", pages, currentPage });
+        }
+      });
+
+      c.on("data", (msg) => handleIncomingData(msg));
+
+      c.on("close", () => {
+        setConnectionStatus("disconnected", "切断されました / Disconnected");
+      });
+
+      c.on("error", (err) => {
+        console.error("Conn error:", err);
+        setConnectionStatus("disconnected", "通信エラー / Error");
+      });
+    }
+
+    function sendData(payload) {
+      if (conn && conn.open) {
+        conn.send(payload);
+      }
+    }
+
+    function setConnectionStatus(state, text) {
+      connText.textContent = text;
+      connBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ";
+      connDot.className = "w-2 h-2 rounded-full ";
+      if (state === "connected") {
+        connBadge.className += "bg-emerald-100 text-emerald-800";
+        connDot.className += "bg-emerald-500";
+      } else if (state === "waiting") {
+        connBadge.className += "bg-amber-100 text-amber-800";
+        connDot.className += "bg-amber-500 animate-pulse";
+      } else {
+        connBadge.className += "bg-rose-100 text-rose-800";
+        connDot.className += "bg-rose-500";
+      }
+    }
+
+    function enterBoardScreen() {
+      lobbyScreen.classList.add("hidden");
+      boardScreen.classList.remove("hidden");
+      roomLabel.textContent = "Room: " + roomCode;
+      updatePageIndicator();
+      resizeCanvas();
+    }
+
+    // =========================================================
+    // 受信データ処理
+    // =========================================================
+    function handleIncomingData(msg) {
+      if (!msg || !msg.type) return;
+
+      switch (msg.type) {
+        case "sync_all":
+          pages = msg.pages && msg.pages.length ? msg.pages : [[]];
+          currentPage = msg.currentPage || 0;
+          updatePageIndicator();
+          redrawAll();
+          break;
+
+        case "stroke_start": {
+          const s = msg.stroke;
+          ensurePageExists(s.page);
+          pages[s.page].push(s);
+          remoteActiveStrokes.set(s.id, s);
+          if (s.page === currentPage) {
+            drawDot(s);
+          }
+          break;
+        }
+
+        case "stroke_point": {
+          const s = remoteActiveStrokes.get(msg.id);
+          if (!s) return;
+          const prev = s.points[s.points.length - 1];
+          s.points.push(msg.point);
+          if (s.page === currentPage) {
+            drawSegment(s, prev, msg.point);
+          }
+          break;
+        }
+
+        case "stroke_end":
+          remoteActiveStrokes.delete(msg.id);
+          break;
+
+        case "stroke_remove":
+          if (pages[msg.page]) {
+            pages[msg.page] = pages[msg.page].filter((st) => st.id !== msg.id);
+            if (msg.page === currentPage) redrawAll();
+          }
+          break;
+
+        case "clear_page":
+          ensurePageExists(msg.page);
+          pages[msg.page] = [];
+          if (msg.page === currentPage) redrawAll();
+          break;
+
+        case "page_change":
+          ensurePageExists(msg.page);
+          currentPage = msg.page;
+          updatePageIndicator();
+          redrawAll();
+          break;
+
+        case "add_page":
+          pages.push([]);
+          currentPage = pages.length - 1;
+          updatePageIndicator();
+          redrawAll();
+          break;
+      }
+    }
+
+    function ensurePageExists(idx) {
+      while (pages.length <= idx) pages.push([]);
+    }
+
+    // =========================================================
+    // キャンバスリサイズ（1:1 正方形フィット + Retina対応）
+    // =========================================================
+    function resizeCanvas() {
+      const rect = canvasStage.getBoundingClientRect();
+      const pad = window.innerWidth < 640 ? 12 : 24;
+      const size = Math.max(200, Math.floor(Math.min(rect.width - pad, rect.height - pad)));
+
+      boardWrapper.style.width = size + "px";
+      boardWrapper.style.height = size + "px";
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(size * dpr);
+      canvas.height = Math.floor(size * dpr);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      redrawAll();
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+
+    // =========================================================
+    // 描画ロジック
+    // =========================================================
+    function getNormalizedPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) / rect.width,
+        y: (e.clientY - rect.top) / rect.height
+      };
+    }
+
+    function applyStrokeStyle(stroke) {
+      const displaySize = canvas.getBoundingClientRect().width;
+      const scaledWidth = (stroke.width / LOGICAL_SIZE) * displaySize;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = Math.max(1, scaledWidth);
+
+      if (stroke.tool === "eraser") {
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.strokeStyle = "rgba(0,0,0,1)";
+        ctx.fillStyle = "rgba(0,0,0,1)";
+      } else {
+        ctx.globalCompositeOperation = "source-over";
+        ctx.strokeStyle = stroke.color;
+        ctx.fillStyle = stroke.color;
+      }
+    }
+
+    function drawDot(stroke) {
+      if (!stroke.points.length) return;
+      const displaySize = canvas.getBoundingClientRect().width;
+      applyStrokeStyle(stroke);
+      const p = stroke.points[0];
+      ctx.beginPath();
+      ctx.arc(p.x * displaySize, p.y * displaySize, ctx.lineWidth / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawSegment(stroke, p1, p2) {
+      const displaySize = canvas.getBoundingClientRect().width;
+      applyStrokeStyle(stroke);
+      ctx.beginPath();
+      ctx.moveTo(p1.x * displaySize, p1.y * displaySize);
+      ctx.lineTo(p2.x * displaySize, p2.y * displaySize);
+      ctx.stroke();
+    }
+
+    function redrawAll() {
+      const displaySize = canvas.getBoundingClientRect().width;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.clearRect(0, 0, displaySize, displaySize);
+
+      const list = pages[currentPage] || [];
+      for (const stroke of list) {
+        if (!stroke.points.length) continue;
+        if (stroke.points.length === 1) {
+          drawDot(stroke);
+          continue;
+        }
+        applyStrokeStyle(stroke);
+        ctx.beginPath();
+        ctx.moveTo(stroke.points[0].x * displaySize, stroke.points[0].y * displaySize);
+        for (let i = 1; i < stroke.points.length; i++) {
+          ctx.lineTo(stroke.points[i].x * displaySize, stroke.points[i].y * displaySize);
+        }
+        ctx.stroke();
+      }
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    // Pointer Events（指・ペン・マウス共通）
+    canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      canvas.setPointerCapture(e.pointerId);
+      isDrawing = true;
+
+      const pt = getNormalizedPoint(e);
+      const preset = SIZE_PRESETS[sizeIndex];
+      activeStroke = {
+        id: myClientId + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
+        author: myClientId,
+        page: currentPage,
+        tool: currentTool,
+        color: currentColor,
+        width: currentTool === "eraser" ? preset.eraser : preset.pen,
+        points: [pt]
+      };
+
+      pages[currentPage].push(activeStroke);
+      drawDot(activeStroke);
+      sendData({ type: "stroke_start", stroke: activeStroke });
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!isDrawing || !activeStroke) return;
+      e.preventDefault();
+      const pt = getNormalizedPoint(e);
+      const prev = activeStroke.points[activeStroke.points.length - 1];
+
+      // 微小な揺れを間引いて通信量を削減
+      const dx = pt.x - prev.x;
+      const dy = pt.y - prev.y;
+      if (dx * dx + dy * dy < 0.000004) return;
+
+      activeStroke.points.push(pt);
+      drawSegment(activeStroke, prev, pt);
+      sendData({ type: "stroke_point", id: activeStroke.id, point: pt });
+    });
+
+    function endStroke(e) {
+      if (!isDrawing || !activeStroke) return;
+      if (e) e.preventDefault();
+      sendData({ type: "stroke_end", id: activeStroke.id });
+      isDrawing = false;
+      activeStroke = null;
+    }
+
+    canvas.addEventListener("pointerup", endStroke);
+    canvas.addEventListener("pointercancel", endStroke);
+
+    // =========================================================
+    // ツールバー操作
+    // =========================================================
+    function setColor(hex) {
+      currentColor = hex;
+      currentTool = "pen";
+      updateToolUI();
+    }
+
+    function updateToolUI() {
+      document.querySelectorAll(".color-dot").forEach((el) => {
+        el.classList.toggle("active", currentTool === "pen" && el.dataset.color === currentColor);
+      });
+      const btnPen = document.getElementById("btn-tool-pen");
+      const btnEraser = document.getElementById("btn-tool-eraser");
+      if (currentTool === "pen") {
+        btnPen.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white tool-btn";
+        btnEraser.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 tool-btn";
+      } else {
+        btnPen.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 tool-btn";
+        btnEraser.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white tool-btn";
+      }
+      document.getElementById("btn-size").textContent = SIZE_PRESETS[sizeIndex].label;
+    }
+
+    document.querySelectorAll(".color-dot").forEach((btn) => {
+      btn.addEventListener("click", () => setColor(btn.dataset.color));
+    });
+
+    document.getElementById("btn-tool-pen").addEventListener("click", () => {
+      currentTool = "pen";
+      updateToolUI();
+    });
+
+    document.getElementById("btn-tool-eraser").addEventListener("click", () => {
+      currentTool = "eraser";
+      updateToolUI();
+    });
+
+    document.getElementById("btn-size").addEventListener("click", () => {
+      sizeIndex = (sizeIndex + 1) % SIZE_PRESETS.length;
+      updateToolUI();
+    });
+
+    document.getElementById("btn-grid").addEventListener("click", (e) => {
+      showGrid = !showGrid;
+      boardWrapper.classList.toggle("grid-bg", showGrid);
+      e.currentTarget.className = showGrid
+        ? "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 tool-btn"
+        : "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-500 border border-slate-200 tool-btn";
+    });
+
+    // Undo（自分が描いた最後の1画を取り消す）
+    document.getElementById("btn-undo").addEventListener("click", () => {
+      const list = pages[currentPage];
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i].author === myClientId) {
+          const removed = list.splice(i, 1)[0];
+          redrawAll();
+          sendData({ type: "stroke_remove", page: currentPage, id: removed.id });
+          return;
+        }
+      }
+    });
+
+    // 全消去
+    document.getElementById("btn-clear").addEventListener("click", () => {
+      if (!confirm("このページをすべて消去しますか？\nClear this page for both of you?")) return;
+      pages[currentPage] = [];
+      redrawAll();
+      sendData({ type: "clear_page", page: currentPage });
+    });
+
+    // ページ切り替え
+    function updatePageIndicator() {
+      document.getElementById("page-indicator").textContent = `${currentPage + 1} / ${pages.length}`;
+    }
+
+    document.getElementById("btn-prev-page").addEventListener("click", () => {
+      if (currentPage > 0) {
+        currentPage--;
+        updatePageIndicator();
+        redrawAll();
+        sendData({ type: "page_change", page: currentPage });
+      }
+    });
+
+    document.getElementById("btn-next-page").addEventListener("click", () => {
+      if (currentPage < pages.length - 1) {
+        currentPage++;
+        updatePageIndicator();
+        redrawAll();
+        sendData({ type: "page_change", page: currentPage });
+      }
+    });
+
+    document.getElementById("btn-add-page").addEventListener("click", () => {
+      pages.push([]);
+      currentPage = pages.length - 1;
+      updatePageIndicator();
+      redrawAll();
+      sendData({ type: "add_page" });
+    });
+
+    // 招待リンクコピー
+    document.getElementById("btn-copy-link").addEventListener("click", async (e) => {
+      const url = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        const btn = e.currentTarget;
+        const orig = btn.textContent;
+        btn.textContent = "✓ Copied!";
+        setTimeout(() => (btn.textContent = orig), 1800);
+      } catch {
+        prompt("このURLを生徒に送ってください / Share this link:", url);
+      }
+    });
+
+    // PNG画像として保存（白背景＋線）
+    document.getElementById("btn-save-png").addEventListener("click", () => {
+      const exportCanvas = document.createElement("canvas");
+      exportCanvas.width = canvas.width;
+      exportCanvas.height = canvas.height;
+      const ectx = exportCanvas.getContext("2d");
+      ectx.fillStyle = "#ffffff";
+      ectx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+      ectx.drawImage(canvas, 0, 0);
+
+      const link = document.createElement("a");
+      link.download = `whiteboard-room${roomCode}-p${currentPage + 1}.png`;
+      link.href = exportCanvas.toDataURL("image/png");
+      link.click();
+    });
+
+    updateToolUI();
+  </script>
+</body>
+</html>

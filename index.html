@@ -1,0 +1,2483 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Math Diagnostic Test & Review / 数学 実力診断＆類題演習</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #f8fafc;
+    }
+
+    /* Inline fraction display */
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.25rem;
+      line-height: 1.1;
+    }
+    .math-frac-num {
+      border-bottom: 2px solid currentColor;
+      padding: 0 0.3rem 0.1rem;
+      text-align: center;
+    }
+    .math-frac-den {
+      padding: 0.1rem 0.3rem 0;
+      text-align: center;
+    }
+
+    /* Interactive fraction input */
+    .input-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      gap: 0.3rem;
+      margin: 0 0.35rem;
+    }
+    .input-frac-bar {
+      width: 4.5rem;
+      height: 3px;
+      background-color: #334155;
+      border-radius: 999px;
+    }
+
+    /* Math input box styling */
+    .math-input {
+      width: 6.5rem;
+      height: 3rem;
+      text-align: center;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #1e293b;
+      background-color: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 0.75rem;
+      outline: none;
+      transition: all 0.15s ease;
+    }
+    .math-input:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+    }
+    .math-input.wide {
+      width: 9rem;
+    }
+    .math-input.small {
+      width: 3.75rem;
+      height: 2.75rem;
+      font-size: 1.1rem;
+    }
+    .math-input.exp-input {
+      width: 3.1rem;
+      height: 2.35rem;
+      font-size: 1rem;
+      transform: translateY(-0.85rem);
+      margin-left: 0.15rem;
+    }
+    .math-input.disabled-state {
+      background-color: #f1f5f9;
+      border-color: #e2e8f0;
+      color: #94a3b8;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.2s ease-out;
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- =========================================================
+       SCREEN 1: START SCREEN
+       ========================================================= -->
+  <main id="screen-start" class="flex-1 flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-indigo-100/60 border border-slate-100 p-6 sm:p-8 animate-fade">
+      <div class="flex justify-center mb-4">
+        <div class="w-16 h-16 rounded-2xl bg-indigo-50 flex items-center justify-center text-3xl shadow-inner">
+          ✏️
+        </div>
+      </div>
+
+      <div class="text-center mb-6">
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Math Diagnostic Test</h1>
+        <p class="text-base font-bold text-indigo-600 mt-1">数学 実力診断テスト</p>
+      </div>
+
+      <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-100 space-y-3 mb-6 text-sm leading-relaxed">
+        <div class="flex items-start gap-3">
+          <span class="text-lg leading-none mt-0.5">📝</span>
+          <div>
+            <p class="font-semibold text-slate-800">40 questions total (approx. 25–35 min).</p>
+            <p class="text-slate-500 text-xs mt-0.5">全部で40問です（目安：25〜35分）。</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="text-lg leading-none mt-0.5">📄</span>
+          <div>
+            <p class="font-semibold text-slate-800">Have paper and a pen ready for calculations!</p>
+            <p class="text-slate-500 text-xs mt-0.5">計算用紙とペンを用意して取り組んでください。</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="text-lg leading-none mt-0.5">💡</span>
+          <div>
+            <p class="font-semibold text-slate-800">If you don't know, tap <span class="text-amber-600 font-bold">"I don't know / わからない"</span>.</p>
+            <p class="text-slate-500 text-xs mt-0.5">わからない問題は無理に埋めず、「わからない」を押してOKです！</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-6">
+        <label for="student-name" class="block text-sm font-semibold text-slate-700 mb-1.5">
+          Your Name / おなまえ <span class="text-xs font-normal text-slate-400">(Optional / 任意)</span>
+        </label>
+        <input
+          id="student-name"
+          type="text"
+          placeholder="e.g., Hana"
+          class="w-full px-4 py-3.5 rounded-xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-base transition"
+        />
+      </div>
+
+      <button
+        id="btn-start"
+        class="w-full py-4 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-indigo-200 transition flex flex-col items-center justify-center"
+      >
+        <span>Start Test</span>
+        <span class="text-xs font-medium text-indigo-100 mt-0.5">テストをはじめる</span>
+      </button>
+
+      <!-- Teacher Mode Entry -->
+      <div class="mt-5 pt-4 border-t border-slate-100 text-center">
+        <button
+          id="btn-open-teacher"
+          class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600 px-3 py-2 rounded-xl hover:bg-indigo-50 transition"
+        >
+          <span>👩‍🏫</span>
+          <span>Teacher Mode / 先生用管理画面</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       SCREEN 2: TEST SCREEN
+       ========================================================= -->
+  <div id="screen-test" class="hidden flex-1 flex flex-col max-w-xl w-full mx-auto">
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 shadow-sm">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="q-counter" class="text-sm font-extrabold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg whitespace-nowrap">
+            Q 1 / 40
+          </span>
+          <span id="section-badge" class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg truncate">
+            Section 1
+          </span>
+        </div>
+        <button
+          id="btn-open-map"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-bold transition whitespace-nowrap"
+        >
+          <span>🗺️</span>
+          <span>Map / 一覧</span>
+        </button>
+      </div>
+      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div id="progress-bar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 2.5%;"></div>
+      </div>
+    </header>
+
+    <main class="flex-1 p-4 pb-28">
+      <div id="question-card" class="bg-white rounded-3xl shadow-md shadow-slate-200/60 border border-slate-100 p-5 sm:p-7 animate-fade">
+        <div class="mb-5">
+          <p id="q-text-en" class="text-lg sm:text-xl font-bold text-slate-900 leading-snug"></p>
+          <p id="q-text-jp" class="text-sm sm:text-base text-slate-500 mt-1.5 leading-relaxed"></p>
+        </div>
+
+        <div id="q-svg-container" class="hidden mb-6 flex justify-center bg-slate-50 rounded-2xl p-4 border border-slate-100"></div>
+
+        <div id="q-answer-area" class="mt-4"></div>
+
+        <div id="fill-dk-wrapper" class="hidden mt-6 pt-5 border-t border-slate-100">
+          <button
+            id="btn-fill-dk"
+            type="button"
+            class="w-full py-3.5 px-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-slate-600 font-bold text-sm transition flex items-center justify-center gap-2"
+          >
+            <span>🤔</span>
+            <span>I don't know / わからない</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-4 py-3">
+      <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+        <button
+          id="btn-prev"
+          class="flex-1 py-3.5 px-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 font-bold text-sm transition disabled:opacity-40 disabled:pointer-events-none"
+        >
+          ← Back / もどる
+        </button>
+        <button
+          id="btn-next"
+          class="flex-[1.4] py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-sm shadow-md shadow-indigo-200 transition"
+        >
+          Next / つぎへ →
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       SCREEN 3: COMPLETE REVIEW SCREEN (Student & Teacher)
+       ========================================================= -->
+  <main id="screen-results" class="hidden flex-1 max-w-2xl w-full mx-auto p-4 sm:p-6 pb-16 animate-fade">
+    <!-- Top bar for returning -->
+    <div class="flex items-center justify-between mb-4">
+      <button id="btn-results-back" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-indigo-600 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-xs transition">
+        <span>←</span>
+        <span id="results-back-label">Home / トップへ</span>
+      </button>
+      <span id="gas-sync-badge" class="hidden text-xs font-bold px-3 py-1.5 rounded-xl"></span>
+    </div>
+
+    <!-- Summary Header Card -->
+    <div class="bg-white rounded-3xl shadow-lg shadow-indigo-100/50 border border-slate-100 p-6 text-center mb-5">
+      <div class="text-4xl mb-2">🎉</div>
+      <h1 id="res-title" class="text-2xl font-extrabold text-slate-900">Test Results / テスト結果</h1>
+      <p id="res-meta" class="text-xs sm:text-sm font-semibold text-indigo-600 mt-1"></p>
+
+      <div class="mt-4 inline-flex items-baseline gap-2 bg-indigo-50 px-6 py-3 rounded-2xl border border-indigo-100">
+        <span id="res-score" class="text-4xl font-extrabold text-indigo-700">0</span>
+        <span class="text-lg font-bold text-indigo-400">/ 40</span>
+        <span id="res-percent" class="text-sm font-extrabold text-indigo-600 ml-1">(0%)</span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5 mt-5">
+        <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-3">
+          <div id="res-correct" class="text-xl font-extrabold text-emerald-700">0</div>
+          <div class="text-[11px] font-bold text-emerald-600 mt-0.5">Correct<br />正解</div>
+        </div>
+        <div class="bg-rose-50 border border-rose-100 rounded-2xl p-3">
+          <div id="res-wrong" class="text-xl font-extrabold text-rose-700">0</div>
+          <div class="text-[11px] font-bold text-rose-600 mt-0.5">Wrong<br />不正解</div>
+        </div>
+        <div class="bg-amber-50 border border-amber-100 rounded-2xl p-3">
+          <div id="res-dk" class="text-xl font-extrabold text-amber-700">0</div>
+          <div class="text-[11px] font-bold text-amber-600 mt-0.5">Don't know<br />わからない</div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="mt-5 space-y-2.5">
+        <button
+          id="btn-launch-wrong-practice"
+          class="w-full py-4 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-indigo-200 transition flex items-center justify-center gap-2"
+        >
+          <span>🔥</span>
+          <span id="btn-launch-wrong-practice-text">Practice Wrong Questions' Similar Problems / 間違えた問題の類題をまとめて解く</span>
+        </button>
+        <button
+          id="btn-copy-report"
+          class="w-full py-3.5 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2"
+        >
+          <span>📋</span>
+          <span>Copy Summary Text / 結果テキストをコピー</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Section Breakdown -->
+    <section class="bg-white rounded-3xl shadow-md shadow-slate-200/50 border border-slate-100 p-5 sm:p-6 mb-5">
+      <h2 class="text-base font-extrabold text-slate-900 mb-1">Section Breakdown / 分野別正答率</h2>
+      <p class="text-xs text-slate-500 mb-4">Below 60% is highlighted in red / 60%未満は赤色で表示されます</p>
+      <div id="section-breakdown-list" class="space-y-4"></div>
+    </section>
+
+    <!-- Full Review List -->
+    <section class="bg-white rounded-3xl shadow-md shadow-slate-200/50 border border-slate-100 p-5 sm:p-6">
+      <div class="mb-4">
+        <h2 class="text-base font-extrabold text-slate-900">Complete Review / 全問振り返り</h2>
+        <p class="text-xs text-slate-500 mt-0.5">問題文・あなたの解答・正解・解説・類題をすべて確認できます</p>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div class="flex gap-2 mb-5 overflow-x-auto pb-1">
+        <button data-filter="all" class="review-tab flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-indigo-600 text-white whitespace-nowrap transition">
+          All (40) / 全問
+        </button>
+        <button data-filter="wrong" class="review-tab flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">
+          Wrong / 不正解のみ
+        </button>
+        <button data-filter="correct" class="review-tab flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">
+          Correct / 正解のみ
+        </button>
+      </div>
+
+      <div id="detailed-review-list" class="space-y-4"></div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       SCREEN 4: WRONG QUESTIONS SIMILAR PRACTICE MODE
+       ========================================================= -->
+  <div id="screen-practice" class="hidden flex-1 flex flex-col max-w-xl w-full mx-auto">
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 shadow-sm">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <button id="btn-exit-practice" class="text-xs font-bold text-slate-600 hover:text-indigo-600 bg-slate-100 px-3 py-1.5 rounded-xl transition">
+          ← Review / 振り返りへ戻る
+        </button>
+        <span id="p-counter" class="text-xs font-extrabold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
+          Practice 1 / 10
+        </span>
+      </div>
+      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div id="p-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 10%;"></div>
+      </div>
+    </header>
+
+    <main class="flex-1 p-4 pb-28">
+      <div id="practice-card" class="bg-white rounded-3xl shadow-md shadow-slate-200/60 border border-slate-100 p-5 sm:p-7 animate-fade">
+        <div class="flex items-center justify-between mb-3">
+          <span id="p-origin-badge" class="text-xs font-extrabold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
+            Q1 Similar #1
+          </span>
+          <span id="p-status-badge" class="hidden text-xs font-extrabold px-2.5 py-1 rounded-lg"></span>
+        </div>
+
+        <div class="mb-5">
+          <p id="p-text-en" class="text-lg sm:text-xl font-bold text-slate-900 leading-snug"></p>
+          <p id="p-text-jp" class="text-sm sm:text-base text-slate-500 mt-1.5 leading-relaxed"></p>
+        </div>
+
+        <div id="p-svg-container" class="hidden mb-5 flex justify-center bg-slate-50 rounded-2xl p-4 border border-slate-100"></div>
+
+        <div id="p-answer-area" class="mt-4"></div>
+
+        <!-- Check Answer Button -->
+        <div class="mt-5">
+          <button
+            id="btn-p-check"
+            type="button"
+            class="w-full py-3.5 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm shadow-md transition"
+          >
+            Check Answer / 答え合わせ
+          </button>
+        </div>
+
+        <!-- Feedback & Explanation Box -->
+        <div id="p-feedback-box" class="hidden mt-5 rounded-2xl p-4 border animate-fade">
+          <p id="p-feedback-title" class="font-extrabold text-sm mb-1"></p>
+          <p id="p-feedback-correct" class="text-xs font-bold text-slate-700 mb-3"></p>
+          <div class="bg-white/80 rounded-xl p-3 text-xs sm:text-sm space-y-1.5 border border-slate-200/70">
+            <p class="font-bold text-indigo-700">Explanation / 解説</p>
+            <p id="p-exp-en" class="text-slate-700 leading-relaxed"></p>
+            <p id="p-exp-jp" class="text-slate-500 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-4 py-3">
+      <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+        <button id="btn-p-prev" class="flex-1 py-3.5 px-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-sm disabled:opacity-40">
+          ← Prev / 前へ
+        </button>
+        <button id="btn-p-next" class="flex-[1.4] py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm">
+          Next / つぎへ →
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       SCREEN 5: TEACHER MODE (先生用管理画面)
+       ========================================================= -->
+  <main id="screen-teacher" class="hidden flex-1 max-w-2xl w-full mx-auto p-4 sm:p-6 pb-16 animate-fade">
+    <div class="flex items-center justify-between mb-5">
+      <button id="btn-teacher-back" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-indigo-600 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-xs transition">
+        <span>←</span>
+        <span>Back to Start / スタート画面へ</span>
+      </button>
+      <span class="text-xs font-extrabold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-xl">👩‍🏫 Teacher Mode</span>
+    </div>
+
+    <!-- GAS URL Configuration -->
+    <section class="bg-white rounded-3xl shadow-md shadow-slate-200/50 border border-slate-100 p-5 sm:p-6 mb-5">
+      <h2 class="text-base font-extrabold text-slate-900">Google Sheets (GAS) Settings / スプシ連携設定</h2>
+      <p class="text-xs text-slate-500 mt-1 mb-4">
+        GASのWebアプリURLを設定すると、生徒がテストを提出した際に自動でスプレッドシートへ記録され、ここからいつでも結果を取得できます。
+      </p>
+
+      <div class="space-y-3">
+        <input
+          id="teacher-gas-url"
+          type="url"
+          placeholder="https://script.google.com/macros/s/AKfycbz7y5ZFmoFdMPA8K2T_B8mppQKadiPrdPrDV4Z1VckJZZM7o4iRBq1AhLQjnQTehU4FgQ/exec"
+          class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-200 focus:border-indigo-500 outline-none text-xs sm:text-sm font-mono"
+        />
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-save-gas-url" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs transition">
+            Save URL / 保存
+          </button>
+          <button id="btn-fetch-gas" class="flex-[1.5] py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+            <span>☁️</span>
+            <span>Fetch Results from Spreadsheet / スプシから結果を取得</span>
+          </button>
+        </div>
+        <p id="teacher-gas-status" class="text-xs font-semibold text-slate-500 hidden"></p>
+      </div>
+    </section>
+
+    <!-- Spreadsheet Results List -->
+    <section class="bg-white rounded-3xl shadow-md shadow-slate-200/50 border border-slate-100 p-5 sm:p-6 mb-5">
+      <h2 class="text-base font-extrabold text-slate-900 mb-1">Spreadsheet Submissions / スプシの記録</h2>
+      <p class="text-xs text-slate-500 mb-4">クリックすると全40問の振り返り画面（生徒の解答・正解・解説・類題）が開きます。</p>
+      <div id="teacher-gas-list" class="space-y-2.5 text-sm text-slate-500">
+        <p class="text-xs bg-slate-50 rounded-xl p-4 text-center">上の「スプシから結果を取得」ボタンを押すと一覧が表示されます。</p>
+      </div>
+    </section>
+
+    <!-- LocalStorage Results List -->
+    <section class="bg-white rounded-3xl shadow-md shadow-slate-200/50 border border-slate-100 p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Local Submissions / この端末の記録</h2>
+          <p class="text-xs text-slate-500">オフラインやテスト動作確認用のローカル保存履歴</p>
+        </div>
+        <button id="btn-clear-local" class="text-xs font-bold text-rose-600 hover:underline">Clear / 削除</button>
+      </div>
+      <div id="teacher-local-list" class="space-y-2.5"></div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       MODALS & TOAST
+       ========================================================= -->
+  <!-- Question Map Modal -->
+  <div id="modal-map" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[85vh] flex flex-col shadow-2xl animate-fade">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Question Map / 問題一覧</h3>
+          <p class="text-xs text-slate-500">Tap a number to jump / 番号を押すと移動できます</p>
+        </div>
+        <button id="btn-close-map" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center">✕</button>
+      </div>
+      <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-600 mb-4">
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-indigo-500 inline-block"></span>Answered</span>
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>Don't know</span>
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-slate-200 inline-block"></span>Unanswered</span>
+      </div>
+      <div id="map-grid" class="grid grid-cols-5 gap-2 overflow-y-auto pb-2"></div>
+    </div>
+  </div>
+
+  <!-- Finish Confirmation Modal -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl animate-fade text-center">
+      <div class="text-3xl mb-2">📊</div>
+      <h3 class="text-lg font-extrabold text-slate-900">Finish the test?</h3>
+      <p class="text-sm text-slate-500 mt-1">テストを終了して採点しますか？</p>
+      <p id="confirm-unanswered-note" class="hidden mt-3 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5"></p>
+      <div class="flex gap-2.5 mt-5">
+        <button id="btn-cancel-finish" class="flex-1 py-3 rounded-xl border-2 border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50">
+          Back / もどる
+        </button>
+        <button id="btn-confirm-finish" class="flex-1 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 shadow-md">
+          Finish / 採点する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 text-center max-w-[90vw]">
+    Copied!
+  </div>
+
+  <!-- =========================================================
+       JAVASCRIPT: GAS CONFIG, DYNAMIC SVGS, 120 QUESTIONS & APP
+       ========================================================= -->
+  <script>
+    // =========================================================
+    // 1. GOOGLE APPS SCRIPT (GAS) URL CONFIGURATION
+    // =========================================================
+    // Paste your deployed Google Apps Script Web App URL below:
+    // 例: const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycb.../exec";
+    const DEFAULT_GAS_URL = "";
+
+    const LS_GAS_URL_KEY = "math_diag_gas_url_v1";
+    const LS_HISTORY_KEY = "math_diag_history_v1";
+
+    function getActiveGasUrl() {
+      const saved = localStorage.getItem(LS_GAS_URL_KEY);
+      return (saved !== null && saved.trim() !== "") ? saved.trim() : DEFAULT_GAS_URL.trim();
+    }
+
+    // =========================================================
+    // 2. SECTIONS & DYNAMIC SVG GENERATORS
+    // =========================================================
+    const SECTIONS = [
+      { id: 1, en: "Whole Numbers", jp: "整数の計算" },
+      { id: 2, en: "Decimals & Fractions", jp: "小数と分数" },
+      { id: 3, en: "Numbers, Exponents & Sci. Notation", jp: "数の性質・指数・科学的記数法" },
+      { id: 4, en: "Word Problems, Units & Ratio", jp: "文章題・単位・割合・比" },
+      { id: 5, en: "Geometry", jp: "図形" },
+      { id: 6, en: "Grade 7 Entry", jp: "中1の入り口" }
+    ];
+
+    function fracHTML(n, d) {
+      return `<span class="math-frac"><span class="math-frac-num">${n}</span><span class="math-frac-den">${d}</span></span>`;
+    }
+
+    // Parameterized SVG generators for Geometry (Q32-Q37 + all similar problems)
+    const SVG_GEN = {
+      rect(h, w, filled = false) {
+        const fill = filled ? "#e0e7ff" : "#ffffff";
+        const stroke = filled ? "#4f46e5" : "#334155";
+        return `
+          <svg viewBox="0 0 260 155" class="w-full max-w-[250px] h-auto" xmlns="http://www.w3.org/2000/svg">
+            <rect x="62" y="22" width="156" height="92" fill="${fill}" stroke="${stroke}" stroke-width="3" rx="2"/>
+            <path d="M62 36 L76 36 L76 22" fill="none" stroke="${stroke}" stroke-width="1.8"/>
+            <path d="M218 100 L204 100 L204 114" fill="none" stroke="${stroke}" stroke-width="1.8"/>
+            <text x="52" y="73" text-anchor="end" font-size="16" font-weight="700" fill="#1e293b">${h} cm</text>
+            <text x="140" y="140" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">${w} cm</text>
+          </svg>`;
+      },
+      triAngles(a1, a2) {
+        return `
+          <svg viewBox="0 0 260 170" class="w-full max-w-[250px] h-auto" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="35,142 225,142 145,24" fill="#f8fafc" stroke="#334155" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M68,142 A33,33 0 0,0 54,115" fill="none" stroke="#64748b" stroke-width="2"/>
+            <path d="M196,142 A29,29 0 0,1 209,118" fill="none" stroke="#64748b" stroke-width="2"/>
+            <path d="M128,49 A30,30 0 0,0 162,49" fill="none" stroke="#e11d48" stroke-width="2.5"/>
+            <text x="72" y="132" font-size="15" font-weight="700" fill="#334155">${a1}°</text>
+            <text x="166" y="132" font-size="15" font-weight="700" fill="#334155">${a2}°</text>
+            <text x="145" y="72" text-anchor="middle" font-size="18" font-weight="800" fill="#e11d48">x</text>
+          </svg>`;
+      },
+      linearPair(a1) {
+        return `
+          <svg viewBox="0 0 260 145" class="w-full max-w-[250px] h-auto" xmlns="http://www.w3.org/2000/svg">
+            <line x1="20" y1="102" x2="240" y2="102" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+            <line x1="165" y1="22" x2="95" y2="132" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="114" cy="102" r="3.5" fill="#334155"/>
+            <path d="M78,102 A36,36 0 0,1 134,71" fill="none" stroke="#64748b" stroke-width="2"/>
+            <path d="M134,71 A36,36 0 0,1 150,102" fill="none" stroke="#e11d48" stroke-width="2.5"/>
+            <text x="84" y="74" text-anchor="middle" font-size="15" font-weight="700" fill="#334155">${a1}°</text>
+            <text x="163" y="89" text-anchor="middle" font-size="18" font-weight="800" fill="#e11d48">x</text>
+          </svg>`;
+      },
+      triArea(base, height, slant) {
+        return `
+          <svg viewBox="0 0 280 170" class="w-full max-w-[265px] h-auto" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="40,136 240,136 120,26" fill="#f0fdf4" stroke="#334155" stroke-width="3" stroke-linejoin="round"/>
+            <line x1="120" y1="26" x2="120" y2="136" stroke="#4f46e5" stroke-width="2.2" stroke-dasharray="6,4"/>
+            <path d="M120,123 L133,123 L133,136" fill="none" stroke="#4f46e5" stroke-width="2"/>
+            <text x="140" y="160" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">${base} cm</text>
+            <text x="128" y="91" text-anchor="start" font-size="15" font-weight="700" fill="#4f46e5">${height} cm</text>
+            <text x="64" y="73" text-anchor="end" font-size="15" font-weight="700" fill="#64748b">${slant} cm</text>
+          </svg>`;
+      },
+      prism(w, d, h) {
+        return `
+          <svg viewBox="0 0 280 175" class="w-full max-w-[265px] h-auto" xmlns="http://www.w3.org/2000/svg">
+            <line x1="95" y1="32" x2="95" y2="102" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5,4"/>
+            <line x1="95" y1="102" x2="225" y2="102" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5,4"/>
+            <line x1="95" y1="102" x2="50" y2="137" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5,4"/>
+            <polygon points="50,67 95,32 225,32 180,67" fill="#e0e7ff" fill-opacity="0.55" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
+            <polygon points="180,67 225,32 225,102 180,137" fill="#c7d2fe" fill-opacity="0.55" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
+            <polygon points="50,67 180,67 180,137 50,137" fill="#eef2ff" fill-opacity="0.7" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
+            <text x="115" y="160" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">${w} cm</text>
+            <text x="212" y="135" text-anchor="start" font-size="16" font-weight="700" fill="#1e293b">${d} cm</text>
+            <text x="234" y="73" text-anchor="start" font-size="16" font-weight="700" fill="#1e293b">${h} cm</text>
+          </svg>`;
+      }
+    };
+
+    // =========================================================
+    // 3. ALL 40 MAIN QUESTIONS + 80 SIMILAR PRACTICE PROBLEMS (120 TOTAL)
+    // =========================================================
+    const QUESTIONS = [
+      // ---------------- SECTION 1: WHOLE NUMBERS (Q1-Q8) ----------------
+      {
+        id: 1, section: 1, type: "fill",
+        en: "Calculate.", jp: "次の計算をしなさい。",
+        expr: "348 + 275 = [a]", answers: { a: "623" }, displayCorrect: "623",
+        expEn: "Add by place value: 8+5=13 (carry 1), 4+7+1=12 (carry 1), 3+2+1=6 → 623.",
+        expJa: "位ごとに足します：8+5=13（1繰り上げ）、4+7+1=12（1繰り上げ）、3+2+1=6 → 623。",
+        similar: [
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "467 + 358 = [a]", answers: { a: "825" }, displayCorrect: "825",
+            expEn: "7+8=15 (carry 1), 6+5+1=12 (carry 1), 4+3+1=8 → 825.",
+            expJa: "7+8=15（1繰り上げ）、6+5+1=12（1繰り上げ）、4+3+1=8 → 825。"
+          },
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "589 + 246 = [a]", answers: { a: "835" }, displayCorrect: "835",
+            expEn: "9+6=15 (carry 1), 8+4+1=13 (carry 1), 5+2+1=8 → 835.",
+            expJa: "9+6=15（1繰り上げ）、8+4+1=13（1繰り上げ）、5+2+1=8 → 835。"
+          }
+        ]
+      },
+      {
+        id: 2, section: 1, type: "fill",
+        en: "Calculate.", jp: "次の計算をしなさい。",
+        expr: "500 − 186 = [a]", answers: { a: "314" }, displayCorrect: "314",
+        expEn: "Borrow across zero: 500 - 186 = 314. (Check: 314 + 186 = 500)",
+        expJa: "0からの繰り下がりに注意：500 − 186 = 314。（確かめ：314 + 186 = 500）",
+        similar: [
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "600 − 247 = [a]", answers: { a: "353" }, displayCorrect: "353",
+            expEn: "600 - 247 = 353. (Check: 353 + 247 = 600)",
+            expJa: "600 − 247 = 353。（確かめ：353 + 247 = 600）"
+          },
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "400 − 168 = [a]", answers: { a: "232" }, displayCorrect: "232",
+            expEn: "400 - 168 = 232. (Check: 232 + 168 = 400)",
+            expJa: "400 − 168 = 232。（確かめ：232 + 168 = 400）"
+          }
+        ]
+      },
+      {
+        id: 3, section: 1, type: "fill",
+        en: "Calculate.", jp: "次の計算をしなさい。",
+        expr: "24 × 15 = [a]", answers: { a: "360" }, displayCorrect: "360",
+        expEn: "24 × 10 = 240, 24 × 5 = 120. Add them: 240 + 120 = 360.",
+        expJa: "24 × 10 = 240、24 × 5 = 120。合わせると 240 + 120 = 360。",
+        similar: [
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "32 × 15 = [a]", answers: { a: "480" }, displayCorrect: "480",
+            expEn: "32 × 10 = 320, 32 × 5 = 160. 320 + 160 = 480.",
+            expJa: "32 × 10 = 320、32 × 5 = 160。320 + 160 = 480。"
+          },
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "18 × 25 = [a]", answers: { a: "450" }, displayCorrect: "450",
+            expEn: "18 × 20 = 360, 18 × 5 = 90. 360 + 90 = 450.",
+            expJa: "18 × 20 = 360、18 × 5 = 90。360 + 90 = 450。"
+          }
+        ]
+      },
+      {
+        id: 4, section: 1, type: "fill",
+        en: "Calculate.", jp: "次の計算をしなさい。",
+        expr: "84 ÷ 4 = [a]", answers: { a: "21" }, displayCorrect: "21",
+        expEn: "80 ÷ 4 = 20 and 4 ÷ 4 = 1, so 20 + 1 = 21.",
+        expJa: "80 ÷ 4 = 20、4 ÷ 4 = 1 なので、合わせて 21。",
+        similar: [
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "96 ÷ 3 = [a]", answers: { a: "32" }, displayCorrect: "32",
+            expEn: "90 ÷ 3 = 30 and 6 ÷ 3 = 2, so 30 + 2 = 32.",
+            expJa: "90 ÷ 3 = 30、6 ÷ 3 = 2 なので 32。"
+          },
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "68 ÷ 2 = [a]", answers: { a: "34" }, displayCorrect: "34",
+            expEn: "60 ÷ 2 = 30 and 8 ÷ 2 = 4, so 30 + 4 = 34.",
+            expJa: "60 ÷ 2 = 30、8 ÷ 2 = 4 なので 34。"
+          }
+        ]
+      },
+      {
+        id: 5, section: 1, type: "fill",
+        en: "Divide and find the quotient and remainder.", jp: "割り算の商とあまりを求めなさい。",
+        expr: "53 ÷ 6 = [a] remainder (あまり) [b]", answers: { a: "8", b: "5" }, displayCorrect: "8 remainder 5",
+        expEn: "6 × 8 = 48. Subtract: 53 - 48 = 5. So quotient is 8, remainder is 5.",
+        expJa: "6 × 8 = 48。53 − 48 = 5 なので、商は 8、あまりは 5。",
+        similar: [
+          {
+            type: "fill", en: "Divide and find the quotient and remainder.", jp: "割り算の商とあまりを求めなさい。",
+            expr: "47 ÷ 5 = [a] remainder (あまり) [b]", answers: { a: "9", b: "2" }, displayCorrect: "9 remainder 2",
+            expEn: "5 × 9 = 45, and 47 - 45 = 2. Quotient 9, remainder 2.",
+            expJa: "5 × 9 = 45、47 − 45 = 2。商は 9、あまりは 2。"
+          },
+          {
+            type: "fill", en: "Divide and find the quotient and remainder.", jp: "割り算の商とあまりを求めなさい。",
+            expr: "62 ÷ 7 = [a] remainder (あまり) [b]", answers: { a: "8", b: "6" }, displayCorrect: "8 remainder 6",
+            expEn: "7 × 8 = 56, and 62 - 56 = 6. Quotient 8, remainder 6.",
+            expJa: "7 × 8 = 56、62 − 56 = 6。商は 8、あまりは 6。"
+          }
+        ]
+      },
+      {
+        id: 6, section: 1, type: "fill",
+        en: "Calculate.", jp: "次の計算をしなさい。",
+        expr: "144 ÷ 6 = [a]", answers: { a: "24" }, displayCorrect: "24",
+        expEn: "120 ÷ 6 = 20, remaining 24 ÷ 6 = 4. Total: 20 + 4 = 24.",
+        expJa: "120 ÷ 6 = 20、残りの 24 ÷ 6 = 4。合わせて 24。",
+        similar: [
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "135 ÷ 5 = [a]", answers: { a: "27" }, displayCorrect: "27",
+            expEn: "100 ÷ 5 = 20, remaining 35 ÷ 5 = 7. Total: 27.",
+            expJa: "100 ÷ 5 = 20、残りの 35 ÷ 5 = 7。合わせて 27。"
+          },
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "168 ÷ 7 = [a]", answers: { a: "24" }, displayCorrect: "24",
+            expEn: "140 ÷ 7 = 20, remaining 28 ÷ 7 = 4. Total: 24.",
+            expJa: "140 ÷ 7 = 20、残りの 28 ÷ 7 = 4。合わせて 24。"
+          }
+        ]
+      },
+      {
+        id: 7, section: 1, type: "fill",
+        en: "Calculate.", jp: "次の計算をしなさい。",
+        expr: "12 + 18 ÷ 3 = [a]", answers: { a: "18" }, displayCorrect: "18",
+        expEn: "Do division before addition: 18 ÷ 3 = 6, then 12 + 6 = 18.",
+        expJa: "足し算より割り算を先に計算します：18 ÷ 3 = 6、12 + 6 = 18。",
+        similar: [
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "15 + 24 ÷ 4 = [a]", answers: { a: "21" }, displayCorrect: "21",
+            expEn: "24 ÷ 4 = 6 first, then 15 + 6 = 21.",
+            expJa: "先に 24 ÷ 4 = 6 を計算し、15 + 6 = 21。"
+          },
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "30 − 12 ÷ 3 = [a]", answers: { a: "26" }, displayCorrect: "26",
+            expEn: "12 ÷ 3 = 4 first, then 30 - 4 = 26.",
+            expJa: "先に 12 ÷ 3 = 4 を計算し、30 − 4 = 26。"
+          }
+        ]
+      },
+      {
+        id: 8, section: 1, type: "fill",
+        en: "Calculate.", jp: "次の計算をしなさい。",
+        expr: "50 − (6 + 4) × 3 = [a]", answers: { a: "20" }, displayCorrect: "20",
+        expEn: "Parentheses first: 6 + 4 = 10. Next multiply: 10 × 3 = 30. Finally 50 - 30 = 20.",
+        expJa: "かっこの中が先：6 + 4 = 10。次にかけ算：10 × 3 = 30。最後に 50 − 30 = 20。",
+        similar: [
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "60 − (7 + 5) × 4 = [a]", answers: { a: "12" }, displayCorrect: "12",
+            expEn: "7 + 5 = 12, then 12 × 4 = 48, finally 60 - 48 = 12.",
+            expJa: "7 + 5 = 12 → 12 × 4 = 48 → 60 − 48 = 12。"
+          },
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "40 − (3 + 5) × 2 = [a]", answers: { a: "24" }, displayCorrect: "24",
+            expEn: "3 + 5 = 8, then 8 × 2 = 16, finally 40 - 16 = 24.",
+            expJa: "3 + 5 = 8 → 8 × 2 = 16 → 40 − 16 = 24。"
+          }
+        ]
+      },
+
+      // ---------------- SECTION 2: DECIMALS & FRACTIONS (Q9-Q18) ----------------
+      {
+        id: 9, section: 2, type: "fill",
+        en: "Calculate.", jp: "次の計算をしなさい。",
+        expr: "3.5 + 1.25 = [a]", answers: { a: "4.75" }, displayCorrect: "4.75",
+        expEn: "Line up the decimal points: 3.50 + 1.25 = 4.75.",
+        expJa: "小数点の位置をそろえて 3.50 + 1.25 = 4.75。",
+        similar: [
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "2.4 + 1.35 = [a]", answers: { a: "3.75" }, displayCorrect: "3.75",
+            expEn: "2.40 + 1.35 = 3.75.",
+            expJa: "2.40 + 1.35 = 3.75。"
+          },
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "4.8 + 0.65 = [a]", answers: { a: "5.45" }, displayCorrect: "5.45",
+            expEn: "4.80 + 0.65 = 5.45.",
+            expJa: "4.80 + 0.65 = 5.45。"
+          }
+        ]
+      },
+      {
+        id: 10, section: 2, type: "fill",
+        en: "Calculate.", jp: "次の計算をしなさい。",
+        expr: "10 − 3.45 = [a]", answers: { a: "6.55" }, displayCorrect: "6.55",
+        expEn: "Write 10 as 10.00, then subtract: 10.00 - 3.45 = 6.55.",
+        expJa: "10 を 10.00 と考えて筆算します：10.00 − 3.45 = 6.55。",
+        similar: [
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "10 − 4.25 = [a]", answers: { a: "5.75" }, displayCorrect: "5.75",
+            expEn: "10.00 - 4.25 = 5.75.",
+            expJa: "10.00 − 4.25 = 5.75。"
+          },
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "5 − 1.65 = [a]", answers: { a: "3.35" }, displayCorrect: "3.35",
+            expEn: "5.00 - 1.65 = 3.35.",
+            expJa: "5.00 − 1.65 = 3.35。"
+          }
+        ]
+      },
+      {
+        id: 11, section: 2, type: "fill",
+        en: "Calculate.", jp: "次の計算をしなさい。",
+        expr: "2.4 × 0.5 = [a]", answers: { a: "1.2" }, displayCorrect: "1.2",
+        expEn: "24 × 5 = 120. There are 2 decimal places total → 1.20 = 1.2.",
+        expJa: "24 × 5 = 120。小数点以下が合計2けたなので 1.20 = 1.2。",
+        similar: [
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "3.6 × 0.5 = [a]", answers: { a: "1.8" }, displayCorrect: "1.8",
+            expEn: "36 × 5 = 180 → 2 decimal places → 1.8.",
+            expJa: "36 × 5 = 180 → 小数点以下2けたで 1.8。"
+          },
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "1.5 × 0.4 = [a]", answers: { a: "0.6" }, displayCorrect: "0.6",
+            expEn: "15 × 4 = 60 → 2 decimal places → 0.60 = 0.6.",
+            expJa: "15 × 4 = 60 → 小数点以下2けたで 0.60 = 0.6。"
+          }
+        ]
+      },
+      {
+        id: 12, section: 2, type: "fill",
+        en: "Calculate.", jp: "次の計算をしなさい。",
+        expr: "4.8 ÷ 0.6 = [a]", answers: { a: "8" }, displayCorrect: "8",
+        expEn: "Multiply both numbers by 10: 48 ÷ 6 = 8.",
+        expJa: "両方を10倍して整数にします：48 ÷ 6 = 8。",
+        similar: [
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "5.4 ÷ 0.9 = [a]", answers: { a: "6" }, displayCorrect: "6",
+            expEn: "Multiply both by 10: 54 ÷ 9 = 6.",
+            expJa: "両方を10倍すると 54 ÷ 9 = 6。"
+          },
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "3.5 ÷ 0.5 = [a]", answers: { a: "7" }, displayCorrect: "7",
+            expEn: "Multiply both by 10: 35 ÷ 5 = 7.",
+            expJa: "両方を10倍すると 35 ÷ 5 = 7。"
+          }
+        ]
+      },
+      {
+        id: 13, section: 2, type: "fill-fraction",
+        en: "Calculate.", jp: "次の計算をしなさい。",
+        leftHTML: `${fracHTML(2, 7)} + ${fracHTML(3, 7)} =`, answers: { a: "5", b: "7" }, displayCorrect: "5/7",
+        expEn: "Same denominator (7), so add the numerators: (2 + 3)/7 = 5/7.",
+        expJa: "分母が同じ 7 なので、分子だけを足します：(2 + 3)/7 = 5/7。",
+        similar: [
+          {
+            type: "fill-fraction", en: "Calculate.", jp: "次の計算をしなさい。",
+            leftHTML: `${fracHTML(3, 8)} + ${fracHTML(2, 8)} =`, answers: { a: "5", b: "8" }, displayCorrect: "5/8",
+            expEn: "Same denominator 8: (3 + 2)/8 = 5/8.",
+            expJa: "分母が同じ 8 なので (3 + 2)/8 = 5/8。"
+          },
+          {
+            type: "fill-fraction", en: "Calculate.", jp: "次の計算をしなさい。",
+            leftHTML: `${fracHTML(4, 9)} + ${fracHTML(1, 9)} =`, answers: { a: "5", b: "9" }, displayCorrect: "5/9",
+            expEn: "Same denominator 9: (4 + 1)/9 = 5/9.",
+            expJa: "分母が同じ 9 なので (4 + 1)/9 = 5/9。"
+          }
+        ]
+      },
+      {
+        id: 14, section: 2, type: "fill-fraction",
+        en: "Simplify the fraction.", jp: "次の分数を約分（最も簡単な分数に）しなさい。",
+        leftHTML: `${fracHTML(12, 18)} =`, answers: { a: "2", b: "3" }, displayCorrect: "2/3",
+        expEn: "Divide numerator and denominator by their GCF (6): 12÷6 = 2, 18÷6 = 3 → 2/3.",
+        expJa: "分子と分母を最大公約数の 6 で割ります：12÷6 = 2、18÷6 = 3 → 2/3。",
+        similar: [
+          {
+            type: "fill-fraction", en: "Simplify the fraction.", jp: "次の分数を約分しなさい。",
+            leftHTML: `${fracHTML(15, 20)} =`, answers: { a: "3", b: "4" }, displayCorrect: "3/4",
+            expEn: "Divide both by 5: 15÷5 = 3, 20÷5 = 4 → 3/4.",
+            expJa: "分子と分母を 5 で割ります：3/4。"
+          },
+          {
+            type: "fill-fraction", en: "Simplify the fraction.", jp: "次の分数を約分しなさい。",
+            leftHTML: `${fracHTML(8, 12)} =`, answers: { a: "2", b: "3" }, displayCorrect: "2/3",
+            expEn: "Divide both by 4: 8÷4 = 2, 12÷4 = 3 → 2/3.",
+            expJa: "分子と分母を 4 で割ります：2/3。"
+          }
+        ]
+      },
+      {
+        id: 15, section: 2, type: "fill-fraction",
+        en: "Calculate.", jp: "次の計算をしなさい。",
+        leftHTML: `${fracHTML(1, 2)} + ${fracHTML(1, 3)} =`, answers: { a: "5", b: "6" }, displayCorrect: "5/6",
+        expEn: "Common denominator is 6: 1/2 = 3/6 and 1/3 = 2/6. Add: 3/6 + 2/6 = 5/6.",
+        expJa: "分母を 6 に通分します：3/6 + 2/6 = 5/6。",
+        similar: [
+          {
+            type: "fill-fraction", en: "Calculate.", jp: "次の計算をしなさい。",
+            leftHTML: `${fracHTML(1, 3)} + ${fracHTML(1, 4)} =`, answers: { a: "7", b: "12" }, displayCorrect: "7/12",
+            expEn: "Common denominator is 12: 4/12 + 3/12 = 7/12.",
+            expJa: "分母を 12 に通分します：4/12 + 3/12 = 7/12。"
+          },
+          {
+            type: "fill-fraction", en: "Calculate.", jp: "次の計算をしなさい。",
+            leftHTML: `${fracHTML(1, 2)} + ${fracHTML(1, 5)} =`, answers: { a: "7", b: "10" }, displayCorrect: "7/10",
+            expEn: "Common denominator is 10: 5/10 + 2/10 = 7/10.",
+            expJa: "分母を 10 に通分します：5/10 + 2/10 = 7/10。"
+          }
+        ]
+      },
+      {
+        id: 16, section: 2, type: "fill-fraction",
+        en: "Write the answer in simplest form.", jp: "計算し、最も簡単な分数で答えなさい。",
+        leftHTML: `${fracHTML(5, 6)} − ${fracHTML(1, 4)} =`, answers: { a: "7", b: "12" }, displayCorrect: "7/12",
+        expEn: "LCM of 6 and 4 is 12: 10/12 - 3/12 = 7/12.",
+        expJa: "6と4の最小公倍数は 12。通分すると 10/12 − 3/12 = 7/12。",
+        similar: [
+          {
+            type: "fill-fraction", en: "Write the answer in simplest form.", jp: "計算し、最も簡単な分数で答えなさい。",
+            leftHTML: `${fracHTML(3, 4)} − ${fracHTML(1, 6)} =`, answers: { a: "7", b: "12" }, displayCorrect: "7/12",
+            expEn: "Common denominator 12: 9/12 - 2/12 = 7/12.",
+            expJa: "分母を 12 に通分します：9/12 − 2/12 = 7/12。"
+          },
+          {
+            type: "fill-fraction", en: "Write the answer in simplest form.", jp: "計算し、最も簡単な分数で答えなさい。",
+            leftHTML: `${fracHTML(5, 8)} − ${fracHTML(1, 4)} =`, answers: { a: "3", b: "8" }, displayCorrect: "3/8",
+            expEn: "Common denominator 8: 5/8 - 2/8 = 3/8.",
+            expJa: "分母を 8 に通分します：5/8 − 2/8 = 3/8。"
+          }
+        ]
+      },
+      {
+        id: 17, section: 2, type: "fill-fraction",
+        en: "Write the answer in simplest form.", jp: "計算し、最も簡単な分数で答えなさい。",
+        leftHTML: `${fracHTML(2, 3)} × ${fracHTML(3, 4)} =`, answers: { a: "1", b: "2" }, displayCorrect: "1/2",
+        expEn: "Multiply across: (2×3)/(3×4) = 6/12, then simplify by dividing by 6 → 1/2.",
+        expJa: "分子どうし・分母どうしをかけると 6/12。約分すると 1/2。",
+        similar: [
+          {
+            type: "fill-fraction", en: "Write the answer in simplest form.", jp: "計算し、最も簡単な分数で答えなさい。",
+            leftHTML: `${fracHTML(3, 5)} × ${fracHTML(5, 6)} =`, answers: { a: "1", b: "2" }, displayCorrect: "1/2",
+            expEn: "Cancel 5 and 5, simplify 3/6 = 1/2.",
+            expJa: "5どうしを約分し、3/6 を約分すると 1/2。"
+          },
+          {
+            type: "fill-fraction", en: "Write the answer in simplest form.", jp: "計算し、最も簡単な分数で答えなさい。",
+            leftHTML: `${fracHTML(2, 5)} × ${fracHTML(3, 4)} =`, answers: { a: "3", b: "10" }, displayCorrect: "3/10",
+            expEn: "(2×3)/(5×4) = 6/20, divide by 2 → 3/10.",
+            expJa: "(2×3)/(5×4) = 6/20。2で約分して 3/10。"
+          }
+        ]
+      },
+      {
+        id: 18, section: 2, type: "fill-fraction",
+        en: "Write the answer in simplest form.", jp: "計算し、最も簡単な分数で答えなさい。",
+        leftHTML: `${fracHTML(2, 5)} ÷ ${fracHTML(3, 4)} =`, answers: { a: "8", b: "15" }, displayCorrect: "8/15",
+        expEn: "Flip the second fraction and multiply: (2/5) × (4/3) = 8/15.",
+        expJa: "割る数の分母と分子をひっくり返してかけます：(2/5) × (4/3) = 8/15。",
+        similar: [
+          {
+            type: "fill-fraction", en: "Write the answer in simplest form.", jp: "計算し、最も簡単な分数で答えなさい。",
+            leftHTML: `${fracHTML(3, 4)} ÷ ${fracHTML(2, 5)} =`, answers: { a: "15", b: "8" }, displayCorrect: "15/8",
+            expEn: "Flip 2/5 to 5/2 and multiply: (3/4) × (5/2) = 15/8.",
+            expJa: "2/5 をひっくり返してかけます：(3/4) × (5/2) = 15/8。"
+          },
+          {
+            type: "fill-fraction", en: "Write the answer in simplest form.", jp: "計算し、最も簡単な分数で答えなさい。",
+            leftHTML: `${fracHTML(1, 3)} ÷ ${fracHTML(2, 5)} =`, answers: { a: "5", b: "6" }, displayCorrect: "5/6",
+            expEn: "(1/3) × (5/2) = 5/6.",
+            expJa: "(1/3) × (5/2) = 5/6。"
+          }
+        ]
+      },
+
+      // ---------------- SECTION 3: NUMBERS, EXPONENTS & SCI. NOTATION (Q19-Q25) ----------------
+      {
+        id: 19, section: 3, type: "fill",
+        en: "Find the prime number among (15, 21, 23, 27) and type it.", jp: "(15, 21, 23, 27) の中から素数を1つ見つけて入力しなさい。",
+        expr: "Prime number = [a]", answers: { a: "23" }, displayCorrect: "23",
+        expEn: "15=3×5, 21=3×7, 27=3×9. Only 23 has no factors other than 1 and itself.",
+        expJa: "15=3×5、21=3×7、27=3×9 なので合成数。1とその数自身しか約数がない 23 が素数です。",
+        similar: [
+          {
+            type: "fill", en: "Find the prime number among (9, 14, 19, 25) and type it.", jp: "(9, 14, 19, 25) の中から素数を1つ見つけて入力しなさい。",
+            expr: "Prime number = [a]", answers: { a: "19" }, displayCorrect: "19",
+            expEn: "9=3×3, 14=2×7, 25=5×5. Only 19 is prime.",
+            expJa: "9=3×3、14=2×7、25=5×5。19 だけが素数です。"
+          },
+          {
+            type: "fill", en: "Find the prime number among (12, 18, 29, 33) and type it.", jp: "(12, 18, 29, 33) の中から素数を1つ見つけて入力しなさい。",
+            expr: "Prime number = [a]", answers: { a: "29" }, displayCorrect: "29",
+            expEn: "12=2×6, 18=2×9, 33=3×11. Only 29 is prime.",
+            expJa: "12, 18 は偶数、33=3×11。29 だけが素数です。"
+          }
+        ]
+      },
+      {
+        id: 20, section: 3, type: "fill",
+        en: "Find the GCF (Greatest Common Factor) of 12 and 18.", jp: "12 と 18 の最大公約数を求めなさい。",
+        expr: "GCF = [a]", answers: { a: "6" }, displayCorrect: "6",
+        expEn: "Factors of 12: 1, 2, 3, 4, 6, 12. Factors of 18: 1, 2, 3, 6, 9, 18. Greatest common factor is 6.",
+        expJa: "12の約数は 1,2,3,4,6,12、18の約数は 1,2,3,6,9,18。共通で一番大きい数は 6。",
+        similar: [
+          {
+            type: "fill", en: "Find the GCF (Greatest Common Factor) of 16 and 24.", jp: "16 と 24 の最大公約数を求めなさい。",
+            expr: "GCF = [a]", answers: { a: "8" }, displayCorrect: "8",
+            expEn: "16 = 8×2 and 24 = 8×3. The greatest common factor is 8.",
+            expJa: "16 = 8×2、24 = 8×3 なので最大公約数は 8。"
+          },
+          {
+            type: "fill", en: "Find the GCF (Greatest Common Factor) of 15 and 25.", jp: "15 と 25 の最大公約数を求めなさい。",
+            expr: "GCF = [a]", answers: { a: "5" }, displayCorrect: "5",
+            expEn: "15 = 5×3 and 25 = 5×5. The greatest common factor is 5.",
+            expJa: "15 = 5×3、25 = 5×5 なので最大公約数は 5。"
+          }
+        ]
+      },
+      {
+        id: 21, section: 3, type: "fill",
+        en: "Find the LCM (Least Common Multiple) of 4 and 6.", jp: "4 と 6 の最小公倍数を求めなさい。",
+        expr: "LCM = [a]", answers: { a: "12" }, displayCorrect: "12",
+        expEn: "Multiples of 4: 4, 8, 12... Multiples of 6: 6, 12... The smallest common multiple is 12.",
+        expJa: "4の倍数は 4, 8, 12…、6の倍数は 6, 12…。最初に共通する数は 12。",
+        similar: [
+          {
+            type: "fill", en: "Find the LCM (Least Common Multiple) of 6 and 8.", jp: "6 と 8 の最小公倍数を求めなさい。",
+            expr: "LCM = [a]", answers: { a: "24" }, displayCorrect: "24",
+            expEn: "Multiples of 6: 6, 12, 18, 24. Multiples of 8: 8, 16, 24 → LCM is 24.",
+            expJa: "6の倍数：6,12,18,24、8の倍数：8,16,24 → 最小公倍数は 24。"
+          },
+          {
+            type: "fill", en: "Find the LCM (Least Common Multiple) of 5 and 6.", jp: "5 と 6 の最小公倍数を求めなさい。",
+            expr: "LCM = [a]", answers: { a: "30" }, displayCorrect: "30",
+            expEn: "5 and 6 share no factor except 1, so LCM = 5 × 6 = 30.",
+            expJa: "5と6の共通の約数は1だけなので 5 × 6 = 30。"
+          }
+        ]
+      },
+      {
+        id: 22, section: 3, type: "fill-exp",
+        en: "Write the prime factorization of 36 in exponential form.", jp: "36 を素因数分解し、指数で表しなさい。",
+        expBaseText: ["36 = 2", "× 3"], answers: { a: "2", b: "2" }, displayCorrect: "2² × 3²",
+        expEn: "36 = 4 × 9 = (2 × 2) × (3 × 3) = 2² × 3².",
+        expJa: "36 = 4 × 9 = (2 × 2) × (3 × 3) = 2² × 3²。",
+        similar: [
+          {
+            type: "fill-exp", en: "Write the prime factorization of 72 in exponential form.", jp: "72 を素因数分解し、指数で表しなさい。",
+            expBaseText: ["72 = 2", "× 3"], answers: { a: "3", b: "2" }, displayCorrect: "2³ × 3²",
+            expEn: "72 = 8 × 9 = (2×2×2) × (3×3) = 2³ × 3².",
+            expJa: "72 = 8 × 9 = (2×2×2) × (3×3) = 2³ × 3²。"
+          },
+          {
+            type: "fill-exp", en: "Write the prime factorization of 54 in exponential form.", jp: "54 を素因数分解し、指数で表しなさい。",
+            expBaseText: ["54 = 2", "× 3"], answers: { a: "1", b: "3" }, displayCorrect: "2¹ × 3³",
+            expEn: "54 = 2 × 27 = 2¹ × (3×3×3) = 2¹ × 3³.",
+            expJa: "54 = 2 × 27 = 2¹ × (3×3×3) = 2¹ × 3³。"
+          }
+        ]
+      },
+      {
+        id: 23, section: 3, type: "fill",
+        en: "Calculate: 2³", jp: "2³ を計算しなさい。",
+        expr: "2³ = [a]", answers: { a: "8" }, displayCorrect: "8",
+        expEn: "2³ means 2 × 2 × 2 = 8 (not 2 × 3!).",
+        expJa: "2³ は「2を3回かける」という意味なので 2 × 2 × 2 = 8（2×3=6 ではないので注意！）。",
+        similar: [
+          {
+            type: "fill", en: "Calculate: 3³", jp: "3³ を計算しなさい。",
+            expr: "3³ = [a]", answers: { a: "27" }, displayCorrect: "27",
+            expEn: "3³ = 3 × 3 × 3 = 27.",
+            expJa: "3³ = 3 × 3 × 3 = 27。"
+          },
+          {
+            type: "fill", en: "Calculate: 2⁴", jp: "2⁴ を計算しなさい。",
+            expr: "2⁴ = [a]", answers: { a: "16" }, displayCorrect: "16",
+            expEn: "2⁴ = 2 × 2 × 2 × 2 = 16.",
+            expJa: "2⁴ = 2 × 2 × 2 × 2 = 16。"
+          }
+        ]
+      },
+      {
+        id: 24, section: 3, type: "fill-sci",
+        en: "Express 25,000,000 in scientific notation.", jp: "25,000,000 を科学的記数法で表しなさい。",
+        answers: { a: "2", b: "5", c: "7" }, displayCorrect: "2.5 × 10⁷",
+        expEn: "Place the decimal after the first non-zero digit (2.5). Move the decimal 7 places left → 2.5 × 10⁷.",
+        expJa: "先頭の1けたの後ろに小数点を置きます（2.5）。小数点は左に7けた動くので 2.5 × 10⁷。",
+        similar: [
+          {
+            type: "fill-sci", en: "Express 480,000 in scientific notation.", jp: "480,000 を科学的記数法で表しなさい。",
+            answers: { a: "4", b: "8", c: "5" }, displayCorrect: "4.8 × 10⁵",
+            expEn: "Move the decimal 5 places left to get 4.8 → 4.8 × 10⁵.",
+            expJa: "小数点を左に5けた動かして 4.8 にするので 4.8 × 10⁵。"
+          },
+          {
+            type: "fill-sci", en: "Express 0.00032 in scientific notation.", jp: "0.00032 を科学的記数法で表しなさい。",
+            answers: { a: "3", b: "2", c: "-4" }, displayCorrect: "3.2 × 10⁻⁴",
+            expEn: "Move the decimal 4 places right to get 3.2 → 3.2 × 10⁻⁴.",
+            expJa: "小数点を右に4けた動かして 3.2 にするので指数はマイナスになり 3.2 × 10⁻⁴。"
+          }
+        ]
+      },
+      {
+        id: 25, section: 3, type: "fill", wide: true,
+        en: "Express 3.4 × 10⁻⁵ in standard form (decimal).", jp: "3.4 × 10⁻⁵ を通常の小数で表しなさい。",
+        expr: "[a]", answers: { a: "0.000034" }, displayCorrect: "0.000034",
+        expEn: "Exponent is -5, so move the decimal point 5 places to the LEFT: 3.4 → 0.000034.",
+        expJa: "指数が −5 なので、小数点を左に5けた動かします：3.4 → 0.000034。",
+        similar: [
+          {
+            type: "fill", wide: true, en: "Express 2.5 × 10⁻⁴ in standard form (decimal).", jp: "2.5 × 10⁻⁴ を通常の小数で表しなさい。",
+            expr: "[a]", answers: { a: "0.00025" }, displayCorrect: "0.00025",
+            expEn: "Move the decimal point 4 places to the left: 2.5 → 0.00025.",
+            expJa: "小数点を左に4けた動かします：2.5 → 0.00025。"
+          },
+          {
+            type: "fill", wide: true, en: "Express 6.1 × 10⁻³ in standard form (decimal).", jp: "6.1 × 10⁻³ を通常の小数で表しなさい。",
+            expr: "[a]", answers: { a: "0.0061" }, displayCorrect: "0.0061",
+            expEn: "Move the decimal point 3 places to the left: 6.1 → 0.0061.",
+            expJa: "小数点を左に3けた動かします：6.1 → 0.0061。"
+          }
+        ]
+      },
+
+      // ---------------- SECTION 4: WORD PROBLEMS, UNITS, PERCENT & RATIO (Q26-Q31) ----------------
+      {
+        id: 26, section: 4, type: "fill",
+        en: "There are 4 boxes with 6 cookies in each box. If 3 friends share all the cookies equally, how many cookies does each friend get?",
+        jp: "1箱に6個入りのクッキーが4箱あります。これを3人で同じ数ずつ分けると、1人何個になりますか。",
+        expr: "[a] cookies", answers: { a: "8" }, displayCorrect: "8 cookies",
+        expEn: "Total cookies = 4 × 6 = 24. Shared by 3 friends: 24 ÷ 3 = 8 cookies.",
+        expJa: "クッキーの合計は 4 × 6 = 24個。3人で分けると 24 ÷ 3 = 8個。",
+        similar: [
+          {
+            type: "fill",
+            en: "There are 5 packs with 8 stickers in each pack. If 4 friends share them equally, how many stickers does each friend get?",
+            jp: "1袋に8枚入りのシールが5袋あります。これを4人で同じ数ずつ分けると、1人何枚になりますか。",
+            expr: "[a] stickers", answers: { a: "10" }, displayCorrect: "10 stickers",
+            expEn: "Total = 5 × 8 = 40. Shared by 4: 40 ÷ 4 = 10.",
+            expJa: "合計 5 × 8 = 40枚。4人で分けると 40 ÷ 4 = 10枚。"
+          },
+          {
+            type: "fill",
+            en: "There are 3 bags with 12 candies in each bag. If 6 kids share them equally, how many candies does each kid get?",
+            jp: "1袋に12個入りのキャンディが3袋あります。これを6人で同じ数ずつ分けると、1人何個になりますか。",
+            expr: "[a] candies", answers: { a: "6" }, displayCorrect: "6 candies",
+            expEn: "Total = 3 × 12 = 36. Shared by 6: 36 ÷ 6 = 6.",
+            expJa: "合計 3 × 12 = 36個。6人で分けると 36 ÷ 6 = 6個。"
+          }
+        ]
+      },
+      {
+        id: 27, section: 4, type: "fill",
+        en: "Convert 1 hour 30 minutes into minutes.", jp: "1時間30分は何分ですか。",
+        expr: "[a] minutes", answers: { a: "90" }, displayCorrect: "90 minutes",
+        expEn: "1 hour = 60 minutes. 60 + 30 = 90 minutes.",
+        expJa: "1時間は60分なので、60 + 30 = 90分。",
+        similar: [
+          {
+            type: "fill", en: "Convert 2 hours 15 minutes into minutes.", jp: "2時間15分は何分ですか。",
+            expr: "[a] minutes", answers: { a: "135" }, displayCorrect: "135 minutes",
+            expEn: "2 hours = 120 minutes. 120 + 15 = 135 minutes.",
+            expJa: "2時間は120分なので、120 + 15 = 135分。"
+          },
+          {
+            type: "fill", en: "Convert 1 hour 45 minutes into minutes.", jp: "1時間45分は何分ですか。",
+            expr: "[a] minutes", answers: { a: "105" }, displayCorrect: "105 minutes",
+            expEn: "1 hour = 60 minutes. 60 + 45 = 105 minutes.",
+            expJa: "1時間は60分なので、60 + 45 = 105分。"
+          }
+        ]
+      },
+      {
+        id: 28, section: 4, type: "fill",
+        en: "Convert 3.5 km to meters.", jp: "3.5 km をメートル (m) に直しなさい。",
+        expr: "[a] m", answers: { a: "3500" }, displayCorrect: "3500 m",
+        expEn: "1 km = 1000 m, so 3.5 × 1000 = 3500 m.",
+        expJa: "1 km = 1000 m なので、3.5 × 1000 = 3500 m。",
+        similar: [
+          {
+            type: "fill", en: "Convert 2.4 km to meters.", jp: "2.4 km をメートル (m) に直しなさい。",
+            expr: "[a] m", answers: { a: "2400" }, displayCorrect: "2400 m",
+            expEn: "2.4 × 1000 = 2400 m.",
+            expJa: "2.4 × 1000 = 2400 m。"
+          },
+          {
+            type: "fill", en: "Convert 0.8 km to meters.", jp: "0.8 km をメートル (m) に直しなさい。",
+            expr: "[a] m", answers: { a: "800" }, displayCorrect: "800 m",
+            expEn: "0.8 × 1000 = 800 m.",
+            expJa: "0.8 × 1000 = 800 m。"
+          }
+        ]
+      },
+      {
+        id: 29, section: 4, type: "fill",
+        en: "What is 20% of 500?", jp: "500 の 20% はいくつですか。",
+        expr: "[a]", answers: { a: "100" }, displayCorrect: "100",
+        expEn: "20% = 0.20. Multiply: 500 × 0.20 = 100.",
+        expJa: "20% は 0.2 のことなので、500 × 0.2 = 100。",
+        similar: [
+          {
+            type: "fill", en: "What is 30% of 400?", jp: "400 の 30% はいくつですか。",
+            expr: "[a]", answers: { a: "120" }, displayCorrect: "120",
+            expEn: "400 × 0.30 = 120.",
+            expJa: "400 × 0.3 = 120。"
+          },
+          {
+            type: "fill", en: "What is 25% of 200?", jp: "200 の 25% はいくつですか。",
+            expr: "[a]", answers: { a: "50" }, displayCorrect: "50",
+            expEn: "25% = 1/4 (0.25). 200 × 0.25 = 50.",
+            expJa: "25% は 0.25（4分の1）なので、200 × 0.25 = 50。"
+          }
+        ]
+      },
+      {
+        id: 30, section: 4, type: "fill",
+        en: "A bag costs 800 pesos. It is 20% off. What is the sale price?",
+        jp: "800ペソのかばんが20%引きです。割引後の値段はいくらですか。",
+        expr: "[a] pesos", answers: { a: "640" }, displayCorrect: "640 pesos",
+        expEn: "Discount = 800 × 0.20 = 160 pesos. Sale price = 800 - 160 = 640 pesos.",
+        expJa: "割引額は 800 × 0.2 = 160ペソ。800 − 160 = 640ペソ（または 800 × 0.8 = 640）。",
+        similar: [
+          {
+            type: "fill",
+            en: "A shirt costs 600 pesos. It is 10% off. What is the sale price?",
+            jp: "600ペソのシャツが10%引きです。割引後の値段はいくらですか。",
+            expr: "[a] pesos", answers: { a: "540" }, displayCorrect: "540 pesos",
+            expEn: "Discount = 600 × 0.10 = 60. Sale price = 600 - 60 = 540 pesos.",
+            expJa: "割引額は 600 × 0.1 = 60ペソ。600 − 60 = 540ペソ。"
+          },
+          {
+            type: "fill",
+            en: "Shoes cost 1000 pesos. They are 30% off. What is the sale price?",
+            jp: "1000ペソの靴が30%引きです。割引後の値段はいくらですか。",
+            expr: "[a] pesos", answers: { a: "700" }, displayCorrect: "700 pesos",
+            expEn: "Discount = 1000 × 0.30 = 300. Sale price = 1000 - 300 = 700 pesos.",
+            expJa: "割引額は 1000 × 0.3 = 300ペソ。1000 − 300 = 700ペソ。"
+          }
+        ]
+      },
+      {
+        id: 31, section: 4, type: "fill",
+        en: "The ratio of boys to girls is 2:3. If there are 8 boys, how many girls are there?",
+        jp: "男子と女子の比が 2:3 です。男子が8人のとき、女子は何人ですか。",
+        expr: "[a] girls", answers: { a: "12" }, displayCorrect: "12 girls",
+        expEn: "2 became 8 (×4). Multiply 3 by 4 as well: 3 × 4 = 12 girls.",
+        expJa: "2 が 8 になっている（4倍）。3 も同じように4倍すると 3 × 4 = 12人。",
+        similar: [
+          {
+            type: "fill",
+            en: "The ratio of red to blue marbles is 3:5. If there are 9 red marbles, how many blue marbles are there?",
+            jp: "赤と青のビー玉の比が 3:5 です。赤が9個のとき、青は何個ですか。",
+            expr: "[a] marbles", answers: { a: "15" }, displayCorrect: "15 marbles",
+            expEn: "3 became 9 (×3). Multiply 5 by 3: 5 × 3 = 15.",
+            expJa: "3 が 9（3倍）なので、5 も3倍して 5 × 3 = 15個。"
+          },
+          {
+            type: "fill",
+            en: "The ratio of apples to oranges is 4:5. If there are 12 apples, how many oranges are there?",
+            jp: "りんごとオレンジの比が 4:5 です。りんごが12個のとき、オレンジは何個ですか。",
+            expr: "[a] oranges", answers: { a: "15" }, displayCorrect: "15 oranges",
+            expEn: "4 became 12 (×3). Multiply 5 by 3: 5 × 3 = 15.",
+            expJa: "4 が 12（3倍）なので、5 も3倍して 5 × 3 = 15個。"
+          }
+        ]
+      },
+
+      // ---------------- SECTION 5: GEOMETRY (Q32-Q37, Dynamic SVG) ----------------
+      {
+        id: 32, section: 5, type: "fill",
+        en: "Find the <u>perimeter</u> of the rectangle.", jp: "この長方形の<strong>周りの長さ</strong>を求めなさい。",
+        svg: SVG_GEN.rect(4, 7, false), expr: "[a] cm", answers: { a: "22" }, displayCorrect: "22 cm",
+        expEn: "Perimeter = sum of all 4 sides = 4 + 7 + 4 + 7 = 22 cm.",
+        expJa: "周りの長さは4つの辺の合計です：4 + 7 + 4 + 7 = 22 cm。",
+        similar: [
+          {
+            type: "fill", en: "Find the <u>perimeter</u> of the rectangle.", jp: "この長方形の<strong>周りの長さ</strong>を求めなさい。",
+            svg: SVG_GEN.rect(5, 8, false), expr: "[a] cm", answers: { a: "26" }, displayCorrect: "26 cm",
+            expEn: "Perimeter = 5 + 8 + 5 + 8 = 26 cm.",
+            expJa: "5 + 8 + 5 + 8 = 26 cm。"
+          },
+          {
+            type: "fill", en: "Find the <u>perimeter</u> of the rectangle.", jp: "この長方形の<strong>周りの長さ</strong>を求めなさい。",
+            svg: SVG_GEN.rect(3, 9, false), expr: "[a] cm", answers: { a: "24" }, displayCorrect: "24 cm",
+            expEn: "Perimeter = 3 + 9 + 3 + 9 = 24 cm.",
+            expJa: "3 + 9 + 3 + 9 = 24 cm。"
+          }
+        ]
+      },
+      {
+        id: 33, section: 5, type: "fill",
+        en: "Find the <u>area</u> of the rectangle.", jp: "この長方形の<strong>面積</strong>を求めなさい。",
+        svg: SVG_GEN.rect(4, 7, true), expr: "[a] cm²", answers: { a: "28" }, displayCorrect: "28 cm²",
+        expEn: "Area of rectangle = length × width = 4 × 7 = 28 cm².",
+        expJa: "長方形の面積 = たて × よこ = 4 × 7 = 28 cm²。",
+        similar: [
+          {
+            type: "fill", en: "Find the <u>area</u> of the rectangle.", jp: "この長方形の<strong>面積</strong>を求めなさい。",
+            svg: SVG_GEN.rect(5, 8, true), expr: "[a] cm²", answers: { a: "40" }, displayCorrect: "40 cm²",
+            expEn: "Area = 5 × 8 = 40 cm².",
+            expJa: "面積 = 5 × 8 = 40 cm²。"
+          },
+          {
+            type: "fill", en: "Find the <u>area</u> of the rectangle.", jp: "この長方形の<strong>面積</strong>を求めなさい。",
+            svg: SVG_GEN.rect(6, 9, true), expr: "[a] cm²", answers: { a: "54" }, displayCorrect: "54 cm²",
+            expEn: "Area = 6 × 9 = 54 cm².",
+            expJa: "面積 = 6 × 9 = 54 cm²。"
+          }
+        ]
+      },
+      {
+        id: 34, section: 5, type: "fill",
+        en: "Find angle x.", jp: "角 x の大きさを求めなさい。",
+        svg: SVG_GEN.triAngles(45, 65), expr: "x = [a] °", answers: { a: "70" }, displayCorrect: "70°",
+        expEn: "Angles in a triangle add up to 180°. x = 180 - (45 + 65) = 180 - 110 = 70°.",
+        expJa: "三角形の内角の和は 180°。x = 180 − (45 + 65) = 180 − 110 = 70°。",
+        similar: [
+          {
+            type: "fill", en: "Find angle x.", jp: "角 x の大きさを求めなさい。",
+            svg: SVG_GEN.triAngles(50, 60), expr: "x = [a] °", answers: { a: "70" }, displayCorrect: "70°",
+            expEn: "x = 180 - (50 + 60) = 180 - 110 = 70°.",
+            expJa: "x = 180 − (50 + 60) = 70°。"
+          },
+          {
+            type: "fill", en: "Find angle x.", jp: "角 x の大きさを求めなさい。",
+            svg: SVG_GEN.triAngles(40, 85), expr: "x = [a] °", answers: { a: "55" }, displayCorrect: "55°",
+            expEn: "x = 180 - (40 + 85) = 180 - 125 = 55°.",
+            expJa: "x = 180 − (40 + 85) = 55°。"
+          }
+        ]
+      },
+      {
+        id: 35, section: 5, type: "fill",
+        en: "Find angle x.", jp: "角 x の大きさを求めなさい。",
+        svg: SVG_GEN.linearPair(125), expr: "x = [a] °", answers: { a: "55" }, displayCorrect: "55°",
+        expEn: "Angles on a straight line add up to 180°. x = 180 - 125 = 55°.",
+        expJa: "一直線は 180° なので、x = 180 − 125 = 55°。",
+        similar: [
+          {
+            type: "fill", en: "Find angle x.", jp: "角 x の大きさを求めなさい。",
+            svg: SVG_GEN.linearPair(110), expr: "x = [a] °", answers: { a: "70" }, displayCorrect: "70°",
+            expEn: "x = 180 - 110 = 70°.",
+            expJa: "x = 180 − 110 = 70°。"
+          },
+          {
+            type: "fill", en: "Find angle x.", jp: "角 x の大きさを求めなさい。",
+            svg: SVG_GEN.linearPair(142), expr: "x = [a] °", answers: { a: "38" }, displayCorrect: "38°",
+            expEn: "x = 180 - 142 = 38°.",
+            expJa: "x = 180 − 142 = 38°。"
+          }
+        ]
+      },
+      {
+        id: 36, section: 5, type: "fill",
+        en: "Find the area of the triangle.", jp: "この三角形の面積を求めなさい。",
+        svg: SVG_GEN.triArea(10, 6, 8), expr: "[a] cm²", answers: { a: "30" }, displayCorrect: "30 cm²",
+        expEn: "Area = (base × height) ÷ 2 = (10 × 6) ÷ 2 = 30 cm². (8 cm is a slanted side, not the height!)",
+        expJa: "三角形の面積 = 底辺 × 高さ ÷ 2 = 10 × 6 ÷ 2 = 30 cm²。（8 cmは斜めの辺なので使いません）",
+        similar: [
+          {
+            type: "fill", en: "Find the area of the triangle.", jp: "この三角形の面積を求めなさい。",
+            svg: SVG_GEN.triArea(8, 5, 6), expr: "[a] cm²", answers: { a: "20" }, displayCorrect: "20 cm²",
+            expEn: "Area = (8 × 5) ÷ 2 = 20 cm².",
+            expJa: "面積 = 8 × 5 ÷ 2 = 20 cm²。"
+          },
+          {
+            type: "fill", en: "Find the area of the triangle.", jp: "この三角形の面積を求めなさい。",
+            svg: SVG_GEN.triArea(12, 4, 7), expr: "[a] cm²", answers: { a: "24" }, displayCorrect: "24 cm²",
+            expEn: "Area = (12 × 4) ÷ 2 = 24 cm².",
+            expJa: "面積 = 12 × 4 ÷ 2 = 24 cm²。"
+          }
+        ]
+      },
+      {
+        id: 37, section: 5, type: "fill",
+        en: "Find the volume of the rectangular prism.", jp: "この直方体の体積を求めなさい。",
+        svg: SVG_GEN.prism(5, 4, 3), expr: "[a] cm³", answers: { a: "60" }, displayCorrect: "60 cm³",
+        expEn: "Volume = length × width × height = 5 × 4 × 3 = 60 cm³.",
+        expJa: "直方体の体積 = たて × よこ × 高さ = 4 × 5 × 3 = 60 cm³。",
+        similar: [
+          {
+            type: "fill", en: "Find the volume of the rectangular prism.", jp: "この直方体の体積を求めなさい。",
+            svg: SVG_GEN.prism(6, 3, 2), expr: "[a] cm³", answers: { a: "36" }, displayCorrect: "36 cm³",
+            expEn: "Volume = 6 × 3 × 2 = 36 cm³.",
+            expJa: "体積 = 6 × 3 × 2 = 36 cm³。"
+          },
+          {
+            type: "fill", en: "Find the volume of the rectangular prism.", jp: "この直方体の体積を求めなさい。",
+            svg: SVG_GEN.prism(5, 2, 4), expr: "[a] cm³", answers: { a: "40" }, displayCorrect: "40 cm³",
+            expEn: "Volume = 5 × 2 × 4 = 40 cm³.",
+            expJa: "体積 = 5 × 2 × 4 = 40 cm³。"
+          }
+        ]
+      },
+
+      // ---------------- SECTION 6: GRADE 7 ENTRY (Q38-Q40) ----------------
+      {
+        id: 38, section: 6, type: "choice", // ONLY multiple-choice question
+        en: "Which number is the smallest?", jp: "次のうち、最も小さい数はどれですか。",
+        options: [
+          { key: "A", html: "−2", plain: "-2" },
+          { key: "B", html: "−7", plain: "-7" },
+          { key: "C", html: "0", plain: "0" },
+          { key: "D", html: "3", plain: "3" }
+        ],
+        correctKey: "B", displayCorrect: "B) -7",
+        expEn: "On a number line, -7 is the furthest to the left, so it is the smallest.",
+        expJa: "数直線で一番左にある −7 が最も小さい数です。",
+        similar: [
+          {
+            type: "choice", en: "Which number is the smallest?", jp: "次のうち、最も小さい数はどれですか。",
+            options: [
+              { key: "A", html: "−1", plain: "-1" },
+              { key: "B", html: "−5", plain: "-5" },
+              { key: "C", html: "−9", plain: "-9" },
+              { key: "D", html: "2", plain: "2" }
+            ],
+            correctKey: "C", displayCorrect: "C) -9",
+            expEn: "-9 is furthest to the left on the number line.",
+            expJa: "負の数は数字が大きいほど小さいので、−9 が最小です。"
+          },
+          {
+            type: "choice", en: "Which number is the smallest?", jp: "次のうち、最も小さい数はどれですか。",
+            options: [
+              { key: "A", html: "−10", plain: "-10" },
+              { key: "B", html: "−3", plain: "-3" },
+              { key: "C", html: "0", plain: "0" },
+              { key: "D", html: "−1", plain: "-1" }
+            ],
+            correctKey: "A", displayCorrect: "A) -10",
+            expEn: "-10 is furthest to the left on the number line.",
+            expJa: "−10 が数直線上で一番左にあるので最小です。"
+          }
+        ]
+      },
+      {
+        id: 39, section: 6, type: "fill",
+        en: "Calculate.", jp: "次の計算をしなさい。",
+        expr: "(−5) + 8 = [a]", answers: { a: "3" }, displayCorrect: "3",
+        expEn: "Start at -5 and move 8 steps to the right: -5 + 8 = 3.",
+        expJa: "−5 から右に 8 進むと +3（3）になります。",
+        similar: [
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "(−4) + 9 = [a]", answers: { a: "5" }, displayCorrect: "5",
+            expEn: "Start at -4 and move 9 steps right → 5.",
+            expJa: "−4 から右に 9 進むと 5 になります。"
+          },
+          {
+            type: "fill", en: "Calculate.", jp: "次の計算をしなさい。",
+            expr: "(−7) + 3 = [a]", answers: { a: "-4" }, displayCorrect: "-4",
+            expEn: "Start at -7 and move 3 steps right → -4.",
+            expJa: "−7 から右に 3 進むと −4 になります。"
+          }
+        ]
+      },
+      {
+        id: 40, section: 6, type: "fill",
+        en: "Find the number that goes in □.", jp: "□ にあてはまる数を求めなさい。",
+        expr: "3 × □ + 5 = 20  ⇒  □ = [a]", answers: { a: "5" }, displayCorrect: "5",
+        expEn: "Subtract 5 first: 3 × □ = 15. Then divide by 3: □ = 15 ÷ 3 = 5.",
+        expJa: "先に5を引くと 3 × □ = 15。次に3で割ると □ = 15 ÷ 3 = 5。",
+        similar: [
+          {
+            type: "fill", en: "Find the number that goes in □.", jp: "□ にあてはまる数を求めなさい。",
+            expr: "2 × □ + 4 = 18  ⇒  □ = [a]", answers: { a: "7" }, displayCorrect: "7",
+            expEn: "2 × □ = 18 - 4 = 14 → □ = 14 ÷ 2 = 7.",
+            expJa: "2 × □ = 18 − 4 = 14 → □ = 14 ÷ 2 = 7。"
+          },
+          {
+            type: "fill", en: "Find the number that goes in □.", jp: "□ にあてはまる数を求めなさい。",
+            expr: "4 × □ − 3 = 17  ⇒  □ = [a]", answers: { a: "5" }, displayCorrect: "5",
+            expEn: "4 × □ = 17 + 3 = 20 → □ = 20 ÷ 4 = 5.",
+            expJa: "4 × □ = 17 + 3 = 20 → □ = 20 ÷ 4 = 5。"
+          }
+        ]
+      }
+    ];
+
+    // =========================================================
+    // 4. APPLICATION STATE
+    // =========================================================
+    const state = {
+      studentName: "",
+      currentIndex: 0,
+      responses: {},
+      activeReviewRecord: null, // Used by both Student & Teacher review screen
+      reviewReturnTarget: "start", // "start" | "teacher"
+      reviewFilter: "all",
+      // Wrong Questions Practice Mode state
+      practiceQueue: [],
+      practiceIndex: 0,
+      practiceAnswers: {}
+    };
+
+    function resetTestResponses() {
+      state.currentIndex = 0;
+      state.responses = {};
+      QUESTIONS.forEach(q => {
+        state.responses[q.id] = { choice: null, inputs: {}, dontKnow: false };
+      });
+    }
+    resetTestResponses();
+
+    // =========================================================
+    // 5. NORMALIZATION & GRADING HELPERS
+    // =========================================================
+    function normalizeNumber(raw) {
+      if (raw === null || raw === undefined) return "";
+      let s = String(raw).trim();
+      s = s.replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+      s = s.replace(/[－ー−—]/g, "-").replace(/．/g, ".").replace(/＋/g, "+");
+      s = s.replace(/[\s,]/g, "");
+      if (s === "") return "";
+      const num = Number(s);
+      if (!Number.isNaN(num) && Number.isFinite(num)) {
+        return String(num);
+      }
+      return s;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("opacity-0");
+      toast.classList.add("opacity-100");
+      setTimeout(() => {
+        toast.classList.remove("opacity-100");
+        toast.classList.add("opacity-0");
+      }, 2500);
+    }
+
+    function switchScreen(screenId) {
+      ["screen-start", "screen-test", "screen-results", "screen-practice", "screen-teacher"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+      document.getElementById(screenId).classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // =========================================================
+    // 6. REUSABLE INTERACTIVE QUESTION RENDERER
+    // =========================================================
+    /**
+     * Renders interactive input or MC options into `container` for any question object `q`
+     * bound to response object `r` ({ choice, inputs, dontKnow }).
+     */
+    function renderAnswerWidget(container, q, r, includeDontKnowInChoice = true, onChangeCallback = null) {
+      container.innerHTML = "";
+
+      if (q.type === "choice") {
+        const wrap = document.createElement("div");
+        wrap.className = "space-y-2.5";
+        const opts = includeDontKnowInChoice
+          ? [...q.options, { key: "E", html: "I don't know / わからない", plain: "I don't know", isDk: true }]
+          : q.options;
+
+        opts.forEach(opt => {
+          const isSel = r.choice === opt.key;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          let cls = "w-full min-h-[52px] px-4 py-2.5 rounded-2xl border-2 text-left font-bold transition flex items-center gap-3 active:scale-[0.99] ";
+          if (isSel) {
+            cls += opt.isDk
+              ? "border-amber-400 bg-amber-50 text-amber-800 shadow-xs"
+              : "border-indigo-500 bg-indigo-50 text-indigo-900 shadow-xs";
+          } else {
+            cls += opt.isDk
+              ? "border-slate-200 bg-slate-50 text-slate-600 hover:border-amber-300"
+              : "border-slate-200 bg-white text-slate-800 hover:border-indigo-300";
+          }
+          btn.className = cls;
+
+          const badgeCls = isSel
+            ? (opt.isDk ? "bg-amber-400 text-white" : "bg-indigo-600 text-white")
+            : "bg-slate-100 text-slate-600";
+
+          btn.innerHTML = `
+            <span class="w-8 h-8 rounded-xl ${badgeCls} flex items-center justify-center text-sm font-extrabold shrink-0">${opt.key}</span>
+            <span class="text-base">${opt.html}</span>
+          `;
+          btn.addEventListener("click", () => {
+            r.choice = opt.key;
+            renderAnswerWidget(container, q, r, includeDontKnowInChoice, onChangeCallback);
+            if (onChangeCallback) onChangeCallback();
+          });
+          wrap.appendChild(btn);
+        });
+        container.appendChild(wrap);
+        return;
+      }
+
+      // Helper for numeric input box
+      const makeInput = (fieldKey, extraCls = "") => {
+        const inp = document.createElement("input");
+        inp.type = "text";
+        // Allow minus sign on mobile keyboards cleanly while keeping numeric-friendly layout
+        inp.setAttribute("inputmode", "decimal");
+        inp.autocomplete = "off";
+        inp.placeholder = "?";
+        inp.value = r.inputs[fieldKey] || "";
+        inp.className = `math-input ${extraCls} ${r.dontKnow ? "disabled-state" : ""}`;
+
+        inp.addEventListener("focus", () => {
+          if (r.dontKnow) {
+            r.dontKnow = false;
+            container.querySelectorAll(".math-input").forEach(el => el.classList.remove("disabled-state"));
+            if (onChangeCallback) onChangeCallback();
+          }
+        });
+        inp.addEventListener("input", (e) => {
+          r.inputs[fieldKey] = e.target.value;
+          if (onChangeCallback) onChangeCallback();
+        });
+        return inp;
+      };
+
+      const box = document.createElement("div");
+      box.className = "bg-slate-50 border border-slate-200/80 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-center gap-2 text-lg sm:text-2xl font-bold text-slate-800";
+
+      if (q.type === "fill") {
+        const parts = q.expr.split(/(\[[a-z]\])/g);
+        const isMulti = Object.keys(q.answers).length > 1;
+        parts.forEach(part => {
+          const m = part.match(/^\[([a-z])\]$/);
+          if (m) {
+            const cls = q.wide ? "wide" : (isMulti ? "small" : "");
+            box.appendChild(makeInput(m[1], cls));
+          } else if (part) {
+            const sp = document.createElement("span");
+            sp.textContent = part;
+            box.appendChild(sp);
+          }
+        });
+      } else if (q.type === "fill-fraction") {
+        const left = document.createElement("span");
+        left.className = "inline-flex items-center";
+        left.innerHTML = q.leftHTML;
+        box.appendChild(left);
+
+        const frac = document.createElement("div");
+        frac.className = "input-frac";
+        frac.appendChild(makeInput("a", "small"));
+        frac.appendChild(Object.assign(document.createElement("div"), { className: "input-frac-bar" }));
+        frac.appendChild(makeInput("b", "small"));
+        box.appendChild(frac);
+      } else if (q.type === "fill-exp") {
+        box.classList.add("pt-8");
+        box.appendChild(Object.assign(document.createElement("span"), { textContent: q.expBaseText[0] }));
+        box.appendChild(makeInput("a", "exp-input"));
+        box.appendChild(Object.assign(document.createElement("span"), { textContent: q.expBaseText[1], className: "ml-2" }));
+        box.appendChild(makeInput("b", "exp-input"));
+      } else if (q.type === "fill-sci") {
+        box.classList.add("pt-8");
+        box.appendChild(makeInput("a", "small"));
+        box.appendChild(Object.assign(document.createElement("span"), { textContent: ".", className: "text-3xl font-extrabold mx-0.5" }));
+        box.appendChild(makeInput("b", "small"));
+        box.appendChild(Object.assign(document.createElement("span"), { textContent: "× 10", className: "ml-2" }));
+        box.appendChild(makeInput("c", "exp-input"));
+      }
+
+      container.appendChild(box);
+    }
+
+    function checkSingleAnswer(q, r) {
+      if (q.type === "choice") {
+        if (r.choice === "E") return "dk";
+        return r.choice === q.correctKey ? "correct" : "wrong";
+      }
+      if (r.dontKnow) return "dk";
+      const keys = Object.keys(q.answers);
+      const allMatch = keys.every(k => normalizeNumber(r.inputs[k]) === normalizeNumber(q.answers[k]));
+      return allMatch ? "correct" : "wrong";
+    }
+
+    function formatAnswerText(q, r) {
+      if (q.type === "choice") {
+        if (!r.choice) return "(Unanswered / 未回答)";
+        if (r.choice === "E") return "I don't know / わからない";
+        const opt = q.options.find(o => o.key === r.choice);
+        return opt ? `${opt.key}) ${opt.plain}` : r.choice;
+      }
+      if (r.dontKnow) return "I don't know / わからない";
+      const keys = Object.keys(q.answers);
+      if (!keys.some(k => (r.inputs[k] || "").trim() !== "")) return "(Unanswered / 未回答)";
+      if (q.type === "fill-fraction") return `${r.inputs.a || "?"}/${r.inputs.b || "?"}`;
+      if (q.type === "fill-exp") return `${q.expBaseText[0]}^${r.inputs.a || "?"} ${q.expBaseText[1]}^${r.inputs.b || "?"}`;
+      if (q.type === "fill-sci") return `${r.inputs.a || "?"}.${r.inputs.b || "?"} × 10^${r.inputs.c || "?"}`;
+      if (keys.length === 2) return `${r.inputs.a || "?"} remainder ${r.inputs.b || "?"}`;
+      return (r.inputs.a || "").trim();
+    }
+
+    // =========================================================
+    // 7. MAIN TEST SCREEN LOGIC
+    // =========================================================
+    const elQCounter = document.getElementById("q-counter");
+    const elSectionBadge = document.getElementById("section-badge");
+    const elProgressBar = document.getElementById("progress-bar");
+    const elQTextEn = document.getElementById("q-text-en");
+    const elQTextJp = document.getElementById("q-text-jp");
+    const elQSvg = document.getElementById("q-svg-container");
+    const elQAnswerArea = document.getElementById("q-answer-area");
+    const elFillDkWrapper = document.getElementById("fill-dk-wrapper");
+    const elBtnFillDk = document.getElementById("btn-fill-dk");
+    const elBtnPrev = document.getElementById("btn-prev");
+    const elBtnNext = document.getElementById("btn-next");
+
+    function updateFillDkUI(isDk) {
+      elBtnFillDk.className = isDk
+        ? "w-full py-3.5 px-4 rounded-2xl border-2 border-amber-400 bg-amber-50 text-amber-800 font-bold text-sm transition flex items-center justify-center gap-2 shadow-xs"
+        : "w-full py-3.5 px-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-slate-600 font-bold text-sm transition flex items-center justify-center gap-2";
+    }
+
+    function renderMainQuestion() {
+      const q = QUESTIONS[state.currentIndex];
+      const r = state.responses[q.id];
+      const sec = SECTIONS.find(s => s.id === q.section);
+
+      elQCounter.textContent = `Q ${q.id} / ${QUESTIONS.length}`;
+      elSectionBadge.textContent = `S${sec.id}: ${sec.jp}`;
+      elProgressBar.style.width = `${((state.currentIndex + 1) / QUESTIONS.length) * 100}%`;
+
+      elQTextEn.innerHTML = q.en;
+      elQTextJp.innerHTML = q.jp;
+
+      if (q.svg) {
+        elQSvg.innerHTML = q.svg;
+        elQSvg.classList.remove("hidden");
+      } else {
+        elQSvg.innerHTML = "";
+        elQSvg.classList.add("hidden");
+      }
+
+      if (q.type === "choice") {
+        elFillDkWrapper.classList.add("hidden");
+      } else {
+        elFillDkWrapper.classList.remove("hidden");
+        updateFillDkUI(r.dontKnow);
+      }
+
+      renderAnswerWidget(elQAnswerArea, q, r, true, () => updateFillDkUI(r.dontKnow));
+
+      elBtnPrev.disabled = state.currentIndex === 0;
+      if (state.currentIndex === QUESTIONS.length - 1) {
+        elBtnNext.textContent = "Finish & Grade / 採点する ✓";
+        elBtnNext.className = "flex-[1.4] py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-sm shadow-md transition";
+      } else {
+        elBtnNext.textContent = "Next / つぎへ →";
+        elBtnNext.className = "flex-[1.4] py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-sm shadow-md shadow-indigo-200 transition";
+      }
+    }
+
+    function getQuestionNavStatus(q) {
+      const r = state.responses[q.id];
+      if (q.type === "choice") {
+        if (r.choice === "E") return "dk";
+        return r.choice ? "answered" : "unanswered";
+      }
+      if (r.dontKnow) return "dk";
+      const anyFilled = Object.keys(q.answers).some(k => (r.inputs[k] || "").trim() !== "");
+      return anyFilled ? "answered" : "unanswered";
+    }
+
+    function openMapModal() {
+      const grid = document.getElementById("map-grid");
+      grid.innerHTML = "";
+      QUESTIONS.forEach((q, idx) => {
+        const st = getQuestionNavStatus(q);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = q.id;
+        let cls = "h-11 rounded-xl font-bold text-sm transition flex items-center justify-center ";
+        if (st === "answered") cls += "bg-indigo-500 text-white ";
+        else if (st === "dk") cls += "bg-amber-400 text-white ";
+        else cls += "bg-slate-100 text-slate-600 hover:bg-slate-200 ";
+        if (idx === state.currentIndex) cls += "ring-4 ring-indigo-200 scale-105 ";
+        btn.className = cls;
+        btn.addEventListener("click", () => {
+          state.currentIndex = idx;
+          document.getElementById("modal-map").classList.add("hidden");
+          renderMainQuestion();
+        });
+        grid.appendChild(btn);
+      });
+      document.getElementById("modal-map").classList.remove("hidden");
+    }
+
+    // =========================================================
+    // 8. GRADING, LOCAL STORAGE & GAS SYNC
+    // =========================================================
+    function saveRecordLocally(record) {
+      try {
+        const existing = JSON.parse(localStorage.getItem(LS_HISTORY_KEY) || "[]");
+        existing.unshift(record);
+        localStorage.setItem(LS_HISTORY_KEY, JSON.stringify(existing.slice(0, 30)));
+      } catch (e) {
+        console.error("LocalStorage save failed", e);
+      }
+    }
+
+    async function postRecordToGAS(record) {
+      const url = getActiveGasUrl();
+      const badge = document.getElementById("gas-sync-badge");
+      if (!url) {
+        badge.className = "text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500";
+        badge.textContent = "💾 Saved Locally (GAS未設定)";
+        badge.classList.remove("hidden");
+        return;
+      }
+
+      badge.className = "text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-600";
+      badge.textContent = "☁️ Sending to Sheet...";
+      badge.classList.remove("hidden");
+
+      try {
+        await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(record)
+        });
+        badge.className = "text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700";
+        badge.textContent = "☁️ Sent to Spreadsheet ✓";
+      } catch (err) {
+        console.error("GAS POST error:", err);
+        badge.className = "text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700";
+        badge.textContent = "⚠️ Local Saved (Sync Failed)";
+      }
+    }
+
+    function submitAndGradeTest() {
+      let correctCount = 0;
+      let wrongCount = 0;
+      let dkCount = 0;
+      const sectionScores = {};
+      SECTIONS.forEach(s => { sectionScores[s.id] = { correct: 0, total: 0 }; });
+
+      const wrongIds = [];
+      const details = QUESTIONS.map(q => {
+        const r = state.responses[q.id];
+        const status = checkSingleAnswer(q, r);
+        sectionScores[q.section].total++;
+        if (status === "correct") {
+          correctCount++;
+          sectionScores[q.section].correct++;
+        } else if (status === "dk") {
+          dkCount++;
+          wrongIds.push(q.id);
+        } else {
+          wrongCount++;
+          wrongIds.push(q.id);
+        }
+        return {
+          id: q.id,
+          userAnswer: formatAnswerText(q, r),
+          correctAnswer: q.displayCorrect,
+          isCorrect: status === "correct",
+          status // "correct" | "wrong" | "dk"
+        };
+      });
+
+      const record = {
+        timestamp: new Date().toLocaleString("ja-JP"),
+        studentName: state.studentName || "Student",
+        totalScore: correctCount,
+        totalQuestions: QUESTIONS.length,
+        wrongCount,
+        dkCount,
+        sectionScores,
+        wrongIds,
+        details
+      };
+
+      saveRecordLocally(record);
+      postRecordToGAS(record);
+
+      state.reviewReturnTarget = "start";
+      openReviewScreen(record);
+    }
+
+    // =========================================================
+    // 9. COMPLETE REVIEW SCREEN (Student & Teacher)
+    // =========================================================
+    function openReviewScreen(record) {
+      state.activeReviewRecord = record;
+      state.reviewFilter = "all";
+
+      // Normalize record in case it came from GAS without computed counts
+      const detailsMap = {};
+      (record.details || []).forEach(d => { detailsMap[Number(d.id)] = d; });
+
+      let cCount = 0, wCount = 0, dkCount = 0;
+      const secStats = {};
+      SECTIONS.forEach(s => { secStats[s.id] = { ...s, correct: 0, total: 0 }; });
+      const computedWrongIds = [];
+
+      QUESTIONS.forEach(q => {
+        const d = detailsMap[q.id] || { id: q.id, userAnswer: "(No data)", correctAnswer: q.displayCorrect, isCorrect: false, status: "wrong" };
+        secStats[q.section].total++;
+        if (d.isCorrect) {
+          cCount++;
+          secStats[q.section].correct++;
+        } else {
+          computedWrongIds.push(q.id);
+          const isDk = d.status === "dk" || String(d.userAnswer).includes("I don't know") || String(d.userAnswer).includes("わからない");
+          if (isDk) dkCount++;
+          else wCount++;
+        }
+      });
+
+      record._computed = { cCount, wCount, dkCount, secStats: Object.values(secStats), wrongIds: computedWrongIds, detailsMap };
+
+      // Header UI
+      document.getElementById("results-back-label").textContent =
+        state.reviewReturnTarget === "teacher" ? "Teacher Mode / 管理画面へ" : "Home / トップへ";
+      document.getElementById("res-meta").textContent = `${record.studentName || "Student"}  •  ${record.timestamp || ""}`;
+      document.getElementById("res-score").textContent = cCount;
+      document.getElementById("res-percent").textContent = `(${Math.round((cCount / QUESTIONS.length) * 100)}%)`;
+      document.getElementById("res-correct").textContent = cCount;
+      document.getElementById("res-wrong").textContent = wCount;
+      document.getElementById("res-dk").textContent = dkCount;
+
+      // Launch Wrong Practice Button
+      const btnPractice = document.getElementById("btn-launch-wrong-practice");
+      const btnPracticeText = document.getElementById("btn-launch-wrong-practice-text");
+      if (computedWrongIds.length === 0) {
+        btnPractice.disabled = true;
+        btnPractice.classList.add("opacity-50", "pointer-events-none");
+        btnPracticeText.textContent = "Perfect Score! No wrong questions 🎉";
+      } else {
+        btnPractice.disabled = false;
+        btnPractice.classList.remove("opacity-50", "pointer-events-none");
+        btnPracticeText.textContent = `Practice Similar Problems for ${computedWrongIds.length} Missed Qs (${computedWrongIds.length * 2} Qs) / 間違えた${computedWrongIds.length}問の類題を解く`;
+      }
+
+      // Section Breakdown
+      const secList = document.getElementById("section-breakdown-list");
+      secList.innerHTML = "";
+      record._computed.secStats.forEach(s => {
+        const pct = Math.round((s.correct / s.total) * 100);
+        let barColor = "bg-emerald-500", badgeColor = "text-emerald-700 bg-emerald-50";
+        if (pct < 60) { barColor = "bg-rose-500"; badgeColor = "text-rose-700 bg-rose-50"; }
+        else if (pct < 80) { barColor = "bg-amber-400"; badgeColor = "text-amber-700 bg-amber-50"; }
+
+        const row = document.createElement("div");
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-xs sm:text-sm mb-1.5 gap-2">
+            <span class="font-bold text-slate-800 truncate">S${s.id}. ${s.jp} <span class="font-normal text-slate-400">/ ${s.en}</span></span>
+            <span class="font-extrabold px-2 py-0.5 rounded-lg ${badgeColor} whitespace-nowrap">${s.correct}/${s.total} (${pct}%)</span>
+          </div>
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width:${pct}%"></div>
+          </div>
+        `;
+        secList.appendChild(row);
+      });
+
+      // Reset filter tabs UI
+      updateReviewFilterTabs("all");
+      renderReviewCards();
+      switchScreen("screen-results");
+    }
+
+    function updateReviewFilterTabs(active) {
+      document.querySelectorAll(".review-tab").forEach(btn => {
+        if (btn.dataset.filter === active) {
+          btn.className = "review-tab flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-indigo-600 text-white whitespace-nowrap transition";
+        } else {
+          btn.className = "review-tab flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition";
+        }
+      });
+    }
+
+    function renderReviewCards() {
+      const list = document.getElementById("detailed-review-list");
+      list.innerHTML = "";
+      const { detailsMap } = state.activeReviewRecord._computed;
+
+      const filtered = QUESTIONS.filter(q => {
+        const d = detailsMap[q.id];
+        const isCorrect = d ? d.isCorrect : false;
+        if (state.reviewFilter === "wrong") return !isCorrect;
+        if (state.reviewFilter === "correct") return isCorrect;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<p class="text-center text-sm font-bold text-slate-400 py-8">No questions in this category. / 該当する問題はありません。</p>`;
+        return;
+      }
+
+      filtered.forEach(q => {
+        const d = detailsMap[q.id] || { userAnswer: "(No data)", correctAnswer: q.displayCorrect, isCorrect: false, status: "wrong" };
+        const isDk = !d.isCorrect && (d.status === "dk" || String(d.userAnswer).includes("わからない"));
+
+        let badge = `<span class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700">Wrong / 不正解</span>`;
+        let borderCls = "border-rose-200/80 bg-white";
+        if (d.isCorrect) {
+          badge = `<span class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700">Correct / 正解</span>`;
+          borderCls = "border-slate-200/80 bg-white";
+        } else if (isDk) {
+          badge = `<span class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-700">Don't know / わからない</span>`;
+          borderCls = "border-amber-200/80 bg-white";
+        }
+
+        const card = document.createElement("div");
+        card.className = `rounded-2xl border-2 p-4 sm:p-5 shadow-xs ${borderCls}`;
+
+        // Expression preview for fill questions
+        let exprPreview = "";
+        if (q.type === "fill") exprPreview = `<div class="mt-2 inline-block bg-slate-100 text-slate-800 font-bold text-sm px-3 py-1.5 rounded-lg">${q.expr.replace(/\[[a-z]\]/g, " [ ? ] ")}</div>`;
+        else if (q.type === "fill-fraction") exprPreview = `<div class="mt-2 inline-flex items-center bg-slate-100 text-slate-800 font-bold text-sm px-3 py-1.5 rounded-lg">${q.leftHTML} [ ? / ? ]</div>`;
+        else if (q.type === "fill-exp") exprPreview = `<div class="mt-2 inline-block bg-slate-100 text-slate-800 font-bold text-sm px-3 py-1.5 rounded-lg">${q.expBaseText[0]}^[?] ${q.expBaseText[1]}^[?]</div>`;
+        else if (q.type === "fill-sci") exprPreview = `<div class="mt-2 inline-block bg-slate-100 text-slate-800 font-bold text-sm px-3 py-1.5 rounded-lg">[?].[?] × 10^[?]</div>`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <span class="text-sm font-extrabold text-indigo-700">Q${q.id} <span class="text-xs font-semibold text-slate-400">Section ${q.section}</span></span>
+            ${badge}
+          </div>
+          <div class="mb-3">
+            <p class="text-sm sm:text-base font-bold text-slate-900">${q.en}</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">${q.jp}</p>
+            ${exprPreview}
+          </div>
+          ${q.svg ? `<div class="mb-3 flex justify-center bg-slate-50 rounded-xl p-3 border border-slate-100">${q.svg}</div>` : ""}
+
+          <!-- Student Answer vs Correct Answer -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 rounded-xl p-3 border border-slate-100 text-xs sm:text-sm mb-3">
+            <div>
+              <span class="text-slate-400 font-semibold block text-[11px]">Student's Answer / 生徒の解答</span>
+              <strong class="${d.isCorrect ? "text-emerald-700" : "text-rose-600"}">${d.userAnswer}</strong>
+            </div>
+            <div>
+              <span class="text-slate-400 font-semibold block text-[11px]">Correct Answer / 正解</span>
+              <strong class="text-indigo-700">${q.displayCorrect}</strong>
+            </div>
+          </div>
+
+          <!-- Bilingual Explanation -->
+          <div class="bg-indigo-50/50 rounded-xl p-3 border border-indigo-100 text-xs sm:text-sm space-y-1 mb-3">
+            <p class="font-extrabold text-indigo-700 text-[11px] uppercase tracking-wider">Explanation / 解説</p>
+            <p class="text-slate-800">${q.expEn}</p>
+            <p class="text-slate-600">${q.expJa}</p>
+          </div>
+
+          <!-- Expandable Similar Problems Mini-Widget -->
+          <details class="group rounded-xl border border-slate-200 bg-slate-50/70">
+            <summary class="cursor-pointer list-none px-3.5 py-2.5 flex items-center justify-between text-xs font-extrabold text-slate-700 hover:text-indigo-600">
+              <span>✏️ Practice Similar Problems (2) / 類題に挑戦 (2問)</span>
+              <span class="transition-transform group-open:rotate-180">▼</span>
+            </summary>
+            <div class="similar-container p-3 pt-1 space-y-3 border-t border-slate-200/70"></div>
+          </details>
+        `;
+
+        // Populate interactive mini-widgets for the 2 similar problems
+        const simContainer = card.querySelector(".similar-container");
+        q.similar.forEach((sim, sIdx) => {
+          const simResp = { choice: null, inputs: {}, dontKnow: false };
+          const simBox = document.createElement("div");
+          simBox.className = "bg-white rounded-xl p-3.5 border border-slate-200/80 space-y-2.5";
+
+          simBox.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">Similar #${sIdx + 1} / 類題${sIdx + 1}</span>
+              <span class="sim-status text-[11px] font-extrabold hidden"></span>
+            </div>
+            <div>
+              <p class="text-xs sm:text-sm font-bold text-slate-900">${sim.en}</p>
+              <p class="text-xs text-slate-500 mt-0.5">${sim.jp}</p>
+            </div>
+            ${sim.svg ? `<div class="flex justify-center bg-slate-50 rounded-xl p-2 border border-slate-100">${sim.svg}</div>` : ""}
+            <div class="sim-input-area"></div>
+            <button type="button" class="btn-sim-check w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition">
+              Check Answer / 答え合わせ
+            </button>
+            <div class="sim-feedback hidden rounded-xl p-2.5 text-xs space-y-1 border"></div>
+          `;
+
+          const inputArea = simBox.querySelector(".sim-input-area");
+          renderAnswerWidget(inputArea, sim, simResp, false);
+
+          simBox.querySelector(".btn-sim-check").addEventListener("click", () => {
+            const st = checkSingleAnswer(sim, simResp);
+            const fb = simBox.querySelector(".sim-feedback");
+            const stBadge = simBox.querySelector(".sim-status");
+            stBadge.classList.remove("hidden");
+            fb.classList.remove("hidden");
+
+            if (st === "correct") {
+              stBadge.className = "sim-status text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md";
+              stBadge.textContent = "Correct! / 正解 🎉";
+              fb.className = "sim-feedback rounded-xl p-2.5 text-xs space-y-1 border border-emerald-200 bg-emerald-50/60";
+            } else {
+              stBadge.className = "sim-status text-[11px] font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md";
+              stBadge.textContent = "Try Again / もう一度";
+              fb.className = "sim-feedback rounded-xl p-2.5 text-xs space-y-1 border border-rose-200 bg-rose-50/60";
+            }
+            fb.innerHTML = `
+              <p class="font-bold text-slate-800">Answer / 正解: <span class="text-indigo-700">${sim.displayCorrect}</span></p>
+              <p class="text-slate-700">${sim.expEn}</p>
+              <p class="text-slate-500">${sim.expJa}</p>
+            `;
+          });
+
+          simContainer.appendChild(simBox);
+        });
+
+        list.appendChild(card);
+      });
+    }
+
+    // =========================================================
+    // 10. WRONG QUESTIONS SIMILAR PRACTICE MODE
+    // =========================================================
+    function startWrongPracticeMode() {
+      const wrongIds = state.activeReviewRecord._computed.wrongIds;
+      if (!wrongIds || wrongIds.length === 0) return;
+
+      state.practiceQueue = [];
+      state.practiceAnswers = {};
+      wrongIds.forEach(qid => {
+        const q = QUESTIONS.find(item => item.id === qid);
+        if (q && q.similar) {
+          q.similar.forEach((sim, idx) => {
+            const key = `${qid}_${idx}`;
+            state.practiceQueue.push({ key, originId: qid, simIndex: idx + 1, data: sim });
+            state.practiceAnswers[key] = { choice: null, inputs: {}, dontKnow: false, checked: false, isCorrect: false };
+          });
+        }
+      });
+
+      state.practiceIndex = 0;
+      renderPracticeQuestion();
+      switchScreen("screen-practice");
+    }
+
+    function renderPracticeQuestion() {
+      const item = state.practiceQueue[state.practiceIndex];
+      const r = state.practiceAnswers[item.key];
+      const sim = item.data;
+
+      document.getElementById("p-counter").textContent = `Practice ${state.practiceIndex + 1} / ${state.practiceQueue.length}`;
+      document.getElementById("p-progress-bar").style.width = `${((state.practiceIndex + 1) / state.practiceQueue.length) * 100}%`;
+      document.getElementById("p-origin-badge").textContent = `From Q${item.originId} • Similar #${item.simIndex} / Q${item.originId}の類題${item.simIndex}`;
+
+      document.getElementById("p-text-en").innerHTML = sim.en;
+      document.getElementById("p-text-jp").innerHTML = sim.jp;
+
+      const svgBox = document.getElementById("p-svg-container");
+      if (sim.svg) {
+        svgBox.innerHTML = sim.svg;
+        svgBox.classList.remove("hidden");
+      } else {
+        svgBox.innerHTML = "";
+        svgBox.classList.add("hidden");
+      }
+
+      renderAnswerWidget(document.getElementById("p-answer-area"), sim, r, false);
+
+      const fbBox = document.getElementById("p-feedback-box");
+      const stBadge = document.getElementById("p-status-badge");
+      if (r.checked) {
+        showPracticeFeedback(sim, r.isCorrect);
+      } else {
+        fbBox.classList.add("hidden");
+        stBadge.classList.add("hidden");
+      }
+
+      document.getElementById("btn-p-prev").disabled = state.practiceIndex === 0;
+      document.getElementById("btn-p-next").textContent =
+        state.practiceIndex === state.practiceQueue.length - 1
+          ? "Finish Practice / 演習を終わる ✓"
+          : "Next / つぎへ →";
+    }
+
+    function showPracticeFeedback(sim, isCorrect) {
+      const fbBox = document.getElementById("p-feedback-box");
+      const stBadge = document.getElementById("p-status-badge");
+      stBadge.classList.remove("hidden");
+      fbBox.classList.remove("hidden");
+
+      if (isCorrect) {
+        stBadge.className = "text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700";
+        stBadge.textContent = "Correct! / 正解 🎉";
+        fbBox.className = "mt-5 rounded-2xl p-4 border border-emerald-200 bg-emerald-50/70 animate-fade";
+        document.getElementById("p-feedback-title").textContent = "Awesome! That's correct! / 正解です！";
+        document.getElementById("p-feedback-title").className = "font-extrabold text-sm text-emerald-700 mb-1";
+      } else {
+        stBadge.className = "text-xs font-extrabold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700";
+        stBadge.textContent = "Not quite / おしい！";
+        fbBox.className = "mt-5 rounded-2xl p-4 border border-rose-200 bg-rose-50/70 animate-fade";
+        document.getElementById("p-feedback-title").textContent = "Check the explanation below / 下の解説を確認しよう";
+        document.getElementById("p-feedback-title").className = "font-extrabold text-sm text-rose-700 mb-1";
+      }
+
+      document.getElementById("p-feedback-correct").textContent = `Correct Answer / 正解: ${sim.displayCorrect}`;
+      document.getElementById("p-exp-en").textContent = sim.expEn;
+      document.getElementById("p-exp-jp").textContent = sim.expJa;
+    }
+
+    // =========================================================
+    // 11. TEACHER MODE (GAS FETCH + LOCAL HISTORY)
+    // =========================================================
+    function openTeacherMode() {
+      document.getElementById("teacher-gas-url").value = getActiveGasUrl();
+      renderLocalSubmissionsList();
+      switchScreen("screen-teacher");
+    }
+
+    function renderSubmissionRow(container, records, emptyText) {
+      container.innerHTML = "";
+      if (!records || records.length === 0) {
+        container.innerHTML = `<p class="text-xs bg-slate-50 rounded-xl p-4 text-center text-slate-400">${emptyText}</p>`;
+        return;
+      }
+      records.forEach(rec => {
+        const pct = Math.round(((rec.totalScore || 0) / (rec.totalQuestions || 40)) * 100);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "w-full text-left p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/30 transition flex items-center justify-between gap-3";
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <p class="font-extrabold text-slate-900 text-sm truncate">${rec.studentName || "Student"}</p>
+            <p class="text-xs text-slate-400 mt-0.5">${rec.timestamp || ""}</p>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="text-sm font-extrabold text-indigo-700">${rec.totalScore ?? "?"} / ${rec.totalQuestions || 40}</span>
+            <span class="block text-[11px] font-bold ${pct < 60 ? "text-rose-600" : "text-emerald-600"}">${pct}% → Review</span>
+          </div>
+        `;
+        btn.addEventListener("click", () => {
+          state.reviewReturnTarget = "teacher";
+          document.getElementById("gas-sync-badge").classList.add("hidden");
+          openReviewScreen(rec);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderLocalSubmissionsList() {
+      let localRecs = [];
+      try {
+        localRecs = JSON.parse(localStorage.getItem(LS_HISTORY_KEY) || "[]");
+      } catch (e) {}
+      renderSubmissionRow(
+        document.getElementById("teacher-local-list"),
+        localRecs,
+        "この端末に保存された履歴はまだありません。"
+      );
+    }
+
+    async function fetchResultsFromGAS() {
+      const url = getActiveGasUrl();
+      const statusEl = document.getElementById("teacher-gas-status");
+      const listEl = document.getElementById("teacher-gas-list");
+
+      if (!url) {
+        statusEl.textContent = "⚠️ 先にGASのWebアプリURLを入力して保存してください。";
+        statusEl.className = "text-xs font-bold text-amber-600";
+        statusEl.classList.remove("hidden");
+        return;
+      }
+
+      statusEl.textContent = "☁️ スプレッドシートから取得中...";
+      statusEl.className = "text-xs font-bold text-indigo-600";
+      statusEl.classList.remove("hidden");
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const records = Array.isArray(data) ? data : (data.records || []);
+        statusEl.textContent = `✓ ${records.length} 件の結果を取得しました。`;
+        statusEl.className = "text-xs font-bold text-emerald-600";
+        renderSubmissionRow(listEl, records, "スプレッドシートに記録がまだありません。");
+      } catch (err) {
+        console.error("GAS GET error:", err);
+        statusEl.textContent = "❌ 取得に失敗しました。GASのURLと「全員に公開」設定を確認してください。";
+        statusEl.className = "text-xs font-bold text-rose-600";
+      }
+    }
+
+    function buildCopySummaryText() {
+      const rec = state.activeReviewRecord;
+      const { cCount, wCount, dkCount, secStats, detailsMap } = rec._computed;
+      const lines = [
+        "=== Math Diagnostic Test Report ===",
+        `Student: ${rec.studentName || "Student"} (${rec.timestamp || ""})`,
+        `Score: ${cCount} / 40 (${Math.round((cCount / 40) * 100)}%) [Correct: ${cCount}, Wrong: ${wCount}, DK: ${dkCount}]`,
+        "",
+        "--- Section Breakdown ---"
+      ];
+      secStats.forEach(s => {
+        const pct = Math.round((s.correct / s.total) * 100);
+        lines.push(`S${s.id} ${s.jp}: ${s.correct}/${s.total} (${pct}%)${pct < 60 ? " [WEAK]" : ""}`);
+      });
+      lines.push("", "--- Missed Questions ---");
+      QUESTIONS.forEach(q => {
+        const d = detailsMap[q.id];
+        if (!d || !d.isCorrect) {
+          lines.push(`Q${q.id}: Student=${d ? d.userAnswer : "-"} | Correct=${q.displayCorrect}`);
+        }
+      });
+      return lines.join("\n");
+    }
+
+    function copyTextToClipboard(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Copied! / 結果をコピーしました！");
+      } catch (e) {
+        showToast("Copy failed / コピーに失敗しました");
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================
+    // 12. EVENT LISTENERS
+    // =========================================================
+    document.getElementById("btn-start").addEventListener("click", () => {
+      state.studentName = document.getElementById("student-name").value.trim();
+      resetTestResponses();
+      renderMainQuestion();
+      switchScreen("screen-test");
+    });
+
+    elBtnFillDk.addEventListener("click", () => {
+      const q = QUESTIONS[state.currentIndex];
+      const r = state.responses[q.id];
+      r.dontKnow = !r.dontKnow;
+      if (r.dontKnow) {
+        r.inputs = {};
+        elQAnswerArea.querySelectorAll(".math-input").forEach(el => {
+          el.value = "";
+          el.classList.add("disabled-state");
+        });
+      } else {
+        elQAnswerArea.querySelectorAll(".math-input").forEach(el => el.classList.remove("disabled-state"));
+      }
+      updateFillDkUI(r.dontKnow);
+    });
+
+    elBtnPrev.addEventListener("click", () => {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        renderMainQuestion();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    elBtnNext.addEventListener("click", () => {
+      if (state.currentIndex < QUESTIONS.length - 1) {
+        state.currentIndex++;
+        renderMainQuestion();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        const unanswered = QUESTIONS.filter(q => getQuestionNavStatus(q) === "unanswered").length;
+        const note = document.getElementById("confirm-unanswered-note");
+        if (unanswered > 0) {
+          note.textContent = `You have ${unanswered} unanswered question(s). / 未回答が ${unanswered} 問あります。`;
+          note.classList.remove("hidden");
+        } else {
+          note.classList.add("hidden");
+        }
+        document.getElementById("modal-confirm").classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("btn-open-map").addEventListener("click", openMapModal);
+    document.getElementById("btn-close-map").addEventListener("click", () => document.getElementById("modal-map").classList.add("hidden"));
+    document.getElementById("modal-map").addEventListener("click", e => {
+      if (e.target.id === "modal-map") document.getElementById("modal-map").classList.add("hidden");
+    });
+
+    document.getElementById("btn-cancel-finish").addEventListener("click", () => document.getElementById("modal-confirm").classList.add("hidden"));
+    document.getElementById("btn-confirm-finish").addEventListener("click", () => {
+      document.getElementById("modal-confirm").classList.add("hidden");
+      submitAndGradeTest();
+    });
+
+    // Review Screen Events
+    document.getElementById("btn-results-back").addEventListener("click", () => {
+      if (state.reviewReturnTarget === "teacher") openTeacherMode();
+      else switchScreen("screen-start");
+    });
+
+    document.querySelectorAll(".review-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.reviewFilter = btn.dataset.filter;
+        updateReviewFilterTabs(state.reviewFilter);
+        renderReviewCards();
+      });
+    });
+
+    document.getElementById("btn-copy-report").addEventListener("click", () => {
+      copyTextToClipboard(buildCopySummaryText());
+    });
+
+    document.getElementById("btn-launch-wrong-practice").addEventListener("click", startWrongPracticeMode);
+
+    // Practice Mode Events
+    document.getElementById("btn-exit-practice").addEventListener("click", () => switchScreen("screen-results"));
+
+    document.getElementById("btn-p-check").addEventListener("click", () => {
+      const item = state.practiceQueue[state.practiceIndex];
+      const r = state.practiceAnswers[item.key];
+      const st = checkSingleAnswer(item.data, r);
+      r.checked = true;
+      r.isCorrect = (st === "correct");
+      showPracticeFeedback(item.data, r.isCorrect);
+    });
+
+    document.getElementById("btn-p-prev").addEventListener("click", () => {
+      if (state.practiceIndex > 0) {
+        state.practiceIndex--;
+        renderPracticeQuestion();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    document.getElementById("btn-p-next").addEventListener("click", () => {
+      if (state.practiceIndex < state.practiceQueue.length - 1) {
+        state.practiceIndex++;
+        renderPracticeQuestion();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        showToast("Great job finishing practice! / 類題演習おつかれさま！");
+        switchScreen("screen-results");
+      }
+    });
+
+    // Teacher Mode Events
+    document.getElementById("btn-open-teacher").addEventListener("click", openTeacherMode);
+    document.getElementById("btn-teacher-back").addEventListener("click", () => switchScreen("screen-start"));
+
+    document.getElementById("btn-save-gas-url").addEventListener("click", () => {
+      const val = document.getElementById("teacher-gas-url").value.trim();
+      localStorage.setItem(LS_GAS_URL_KEY, val);
+      showToast("GAS URL Saved! / URLを保存しました");
+    });
+
+    document.getElementById("btn-fetch-gas").addEventListener("click", fetchResultsFromGAS);
+
+    document.getElementById("btn-clear-local").addEventListener("click", () => {
+      localStorage.removeItem(LS_HISTORY_KEY);
+      renderLocalSubmissionsList();
+      showToast("Local history cleared / ローカル履歴を削除しました");
+    });
+  </script>
+</body>
+</html>

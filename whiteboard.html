@@ -6,7 +6,6 @@
   <title>Sync Whiteboard / リアルタイムホワイトボード</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🖍️</text></svg>">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     html, body {
       margin: 0;
@@ -57,19 +56,16 @@
 
   <!-- ========== 1. 接続ロビー画面 ========== -->
   <div id="lobby-screen" class="flex-1 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl p-6 space-y-6 border border-slate-200">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl p-6 space-y-5 border border-slate-200">
       <div class="text-center space-y-1">
         <div class="text-4xl">🖍️</div>
         <h1 class="text-xl font-bold text-slate-900">Sync Whiteboard</h1>
-        <p class="text-xs text-slate-500">先生・生徒 リアルタイム同期ホワイトボード</p>
+        <p class="text-xs text-slate-500">先生・生徒 同期ホワイトボード（ペン＆文字対応）</p>
       </div>
 
       <!-- 先生用：ルーム作成 -->
       <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-100 space-y-3">
         <div class="text-sm font-bold text-indigo-900">👩‍🏫 Teacher / 先生（ルームを作る）</div>
-        <p class="text-xs text-indigo-700 leading-relaxed">
-          ルーム番号を発行します。発行されたリンクまたは6桁の番号を生徒に共有してください。
-        </p>
         <button id="btn-create-room" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm active:scale-[0.98] transition">
           Create Room / ルームを作成
         </button>
@@ -84,7 +80,7 @@
             type="text"
             inputmode="numeric"
             maxlength="6"
-            placeholder="6-digit code / 6桁の番号"
+            placeholder="6桁の番号"
             class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-center font-mono text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
           />
           <button id="btn-join-room" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm shadow-sm active:scale-[0.98] transition">
@@ -93,7 +89,6 @@
         </div>
       </div>
 
-      <div id="lobby-status" class="hidden text-center text-xs font-bold text-indigo-600 animate-pulse"></div>
       <div id="lobby-error" class="hidden text-center text-xs font-bold text-rose-600 bg-rose-50 p-2.5 rounded-lg"></div>
     </div>
   </div>
@@ -104,9 +99,9 @@
     <!-- 上部ヘッダー -->
     <header class="shrink-0 bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 z-10">
       <div class="flex items-center gap-2 min-w-0">
-        <span id="conn-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 shrink-0">
-          <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-          <span id="conn-text">待機中</span>
+        <span id="sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 shrink-0">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="sync-text">同期OK</span>
         </span>
         <span id="room-label" class="font-mono font-bold text-sm text-slate-700 truncate"></span>
       </div>
@@ -115,7 +110,7 @@
         <button id="btn-copy-link" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs border border-indigo-200 tool-btn">
           🔗 Copy Link
         </button>
-        <button id="btn-save-png" title="Save Image / 画像保存" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs tool-btn">
+        <button id="btn-save-png" title="画像保存" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs tool-btn">
           💾
         </button>
       </div>
@@ -128,37 +123,33 @@
       </div>
     </main>
 
-    <!-- 下部ツールバー（iPhone片手操作しやすい配置） -->
+    <!-- 下部ツールバー -->
     <footer class="shrink-0 bg-white border-t border-slate-200 px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-2 z-10">
-      <!-- 1段目：色・ペン/消しゴム・太さ -->
-      <div class="flex items-center justify-between gap-2 max-w-2xl mx-auto">
-        <!-- 色選択 -->
-        <div class="flex items-center gap-2.5 pl-1">
-          <button class="color-dot w-7 h-7 rounded-full bg-slate-900 tool-btn" data-color="#0f172a" aria-label="Black"></button>
-          <button class="color-dot w-7 h-7 rounded-full bg-rose-600 tool-btn" data-color="#e11d48" aria-label="Red"></button>
-          <button class="color-dot w-7 h-7 rounded-full bg-blue-600 tool-btn" data-color="#2563eb" aria-label="Blue"></button>
-          <button class="color-dot w-7 h-7 rounded-full bg-emerald-600 tool-btn" data-color="#059669" aria-label="Green"></button>
+      <!-- 1段目：色・ペン/文字/消しゴム・太さ -->
+      <div class="flex items-center justify-between gap-1.5 max-w-2xl mx-auto">
+        <div class="flex items-center gap-2 pl-1">
+          <button class="color-dot w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-slate-900 tool-btn" data-color="#0f172a" aria-label="Black"></button>
+          <button class="color-dot w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-rose-600 tool-btn" data-color="#e11d48" aria-label="Red"></button>
+          <button class="color-dot w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-blue-600 tool-btn" data-color="#2563eb" aria-label="Blue"></button>
+          <button class="color-dot w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-emerald-600 tool-btn" data-color="#059669" aria-label="Green"></button>
         </div>
 
-        <!-- ペン・消しゴム・太さ -->
-        <div class="flex items-center gap-1.5">
-          <button id="btn-tool-pen" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white tool-btn">✏️ Pen</button>
-          <button id="btn-tool-eraser" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 tool-btn">🧽 Eraser</button>
-          <button id="btn-size" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 tool-btn min-w-[44px]">中</button>
+        <div class="flex items-center gap-1">
+          <button id="btn-tool-pen" class="px-2 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white tool-btn">✏️ ペン</button>
+          <button id="btn-tool-text" class="px-2 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 tool-btn">🔤 文字</button>
+          <button id="btn-tool-eraser" class="px-2 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 tool-btn">🧽 消ゴム</button>
+          <button id="btn-size" class="px-2 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 tool-btn min-w-[36px]">中</button>
         </div>
       </div>
 
       <!-- 2段目：ページ切替・方眼・Undo・全消去 -->
       <div class="flex items-center justify-between gap-2 max-w-2xl mx-auto">
-        <!-- ページ管理 -->
         <div class="flex items-center gap-1 bg-slate-100 rounded-lg p-0.5">
           <button id="btn-prev-page" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-700 hover:bg-white tool-btn">◀</button>
-          <span id="page-indicator" class="px-2 text-xs font-mono font-bold text-slate-700">1 / 1</span>
+          <span id="page-indicator" class="px-2 text-xs font-mono font-bold text-slate-700">1 / 5</span>
           <button id="btn-next-page" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-700 hover:bg-white tool-btn">▶</button>
-          <button id="btn-add-page" class="px-2 py-1 rounded-md text-xs font-bold bg-indigo-100 text-indigo-700 hover:bg-indigo-200 tool-btn">＋</button>
         </div>
 
-        <!-- 補助操作 -->
         <div class="flex items-center gap-1.5">
           <button id="btn-grid" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 tool-btn">＃ 方眼</button>
           <button id="btn-undo" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 tool-btn">↩ 戻す</button>
@@ -168,68 +159,78 @@
     </footer>
   </div>
 
+  <!-- ========== 3. 文字入力モーダル（iPhoneでも誤ズームしない） ========== -->
+  <div id="text-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-4 space-y-3">
+      <div class="text-sm font-bold text-slate-800">🔤 文字を入力 / Enter Text</div>
+      <textarea
+        id="text-modal-input"
+        rows="3"
+        placeholder="式やメモを入力（改行OK）..."
+        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      ></textarea>
+      <div class="flex justify-end gap-2">
+        <button id="btn-text-cancel" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">キャンセル</button>
+        <button id="btn-text-ok" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">配置 / Place</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================
-    // 状態管理
+    // ★ここにあなたのGASウェブアプリURL（/exec）を貼ってください
     // =========================================================
-    const PEER_PREFIX = "math-wb-room-";
-    // PEER_PREFIX のすぐ下に追加
-    const PEER_CONFIG = {
-      debug: 2,
-      config: {
-        iceServers: [
-          { urls: "stun:stun.l.google.com:19302" },
-          { urls: "stun:stun1.l.google.com:19302" },
-          { urls: "stun:stun2.l.google.com:19302" },
-          { urls: "stun:global.stun.twilio.com:3478" }
-        ]
-      }
-    };
+    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/ここにあなたのURLを貼る/exec";
 
-    const LOGICAL_SIZE = 1000; // 1:1 の論理座標系
+    const POLL_INTERVAL_MS = 2000; // 2秒ごとに差分取得
+    const LOGICAL_SIZE = 1000;
+    const TOTAL_PAGES = 5;
 
-    let peer = null;
-    let conn = null;
-    let role = "teacher"; // "teacher" | "student"
     let roomCode = "";
     let myClientId = Math.random().toString(36).slice(2, 9);
+    let lastSyncedRow = 1;
+    let isPolling = false;
+    let pollTimer = null;
 
-    // ページごとのストローク配列: pages[pageIndex] = [ { id, author, tool, color, width, points:[{x,y}] } ]
-    let pages = [[]];
+    // ページごとのアイテム配列（線 stroke と 文字 text を共通管理）
+    let pages = Array.from({ length: TOTAL_PAGES }, () => []);
     let currentPage = 0;
+    const appliedIds = new Set(); // 二重反映防止
 
-    // 描画ツール状態
-    let currentTool = "pen"; // "pen" | "eraser"
+    // ツール状態
+    let currentTool = "pen"; // "pen" | "text" | "eraser"
     let currentColor = "#e11d48";
     const SIZE_PRESETS = [
-      { label: "細", pen: 2.5, eraser: 18 },
-      { label: "中", pen: 4.5, eraser: 30 },
-      { label: "太", pen: 8.0, eraser: 48 }
+      { label: "小", pen: 2.5, eraser: 20, font: 28 },
+      { label: "中", pen: 4.5, eraser: 34, font: 42 },
+      { label: "大", pen: 8.0, eraser: 52, font: 60 }
     ];
     let sizeIndex = 1;
     let showGrid = true;
 
-    // 描画中状態
+    // 描画・文字配置中状態
     let isDrawing = false;
     let activeStroke = null;
-    let remoteActiveStrokes = new Map(); // strokeId -> stroke object
+    let pendingTextPoint = null;
 
     // DOM参照
     const lobbyScreen = document.getElementById("lobby-screen");
     const boardScreen = document.getElementById("board-screen");
-    const lobbyStatus = document.getElementById("lobby-status");
     const lobbyError = document.getElementById("lobby-error");
     const inputRoomCode = document.getElementById("input-room-code");
 
-    const connBadge = document.getElementById("conn-badge");
-    const connDot = document.getElementById("conn-dot");
-    const connText = document.getElementById("conn-text");
+    const syncBadge = document.getElementById("sync-badge");
+    const syncDot = document.getElementById("sync-dot");
+    const syncText = document.getElementById("sync-text");
     const roomLabel = document.getElementById("room-label");
 
     const canvasStage = document.getElementById("canvas-stage");
     const boardWrapper = document.getElementById("board-wrapper");
     const canvas = document.getElementById("draw-canvas");
     const ctx = canvas.getContext("2d");
+
+    const textModal = document.getElementById("text-modal");
+    const textModalInput = document.getElementById("text-modal-input");
 
     // =========================================================
     // 初期化 & URLパラメータチェック (?room=123456)
@@ -238,223 +239,134 @@
     const paramRoom = urlParams.get("room");
     if (paramRoom && /^\d{6}$/.test(paramRoom)) {
       inputRoomCode.value = paramRoom;
-      window.addEventListener("load", () => joinRoom(paramRoom));
+      window.addEventListener("load", () => startSession(paramRoom, "student"));
     }
 
-    document.getElementById("btn-create-room").addEventListener("click", createRoom);
+    document.getElementById("btn-create-room").addEventListener("click", () => {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      startSession(code, "teacher");
+    });
+
     document.getElementById("btn-join-room").addEventListener("click", () => {
       const code = inputRoomCode.value.trim();
       if (!/^\d{6}$/.test(code)) {
-        showLobbyError("6桁の数字を入力してください / Enter a 6-digit code");
+        lobbyError.textContent = "6桁の数字を入力してください / Enter a 6-digit code";
+        lobbyError.classList.remove("hidden");
         return;
       }
-      joinRoom(code);
+      startSession(code, "student");
     });
 
-    function showLobbyStatus(msg) {
-      lobbyError.classList.add("hidden");
-      lobbyStatus.textContent = msg;
-      lobbyStatus.classList.remove("hidden");
-    }
-
-    function showLobbyError(msg) {
-      lobbyStatus.classList.add("hidden");
-      lobbyError.textContent = msg;
-      lobbyError.classList.remove("hidden");
-    }
-
-    // =========================================================
-    // PeerJS 接続処理
-    // =========================================================
-    function createRoom() {
-      role = "teacher";
-      setColor("#e11d48"); // 先生は赤をデフォルト
-      roomCode = String(Math.floor(100000 + Math.random() * 900000));
-      showLobbyStatus("ルームを作成中... / Creating room...");
-
-      peer = new Peer(PEER_PREFIX + roomCode, PEER_CONFIG);
-
-      peer.on("open", () => {
-        enterBoardScreen();
-        setConnectionStatus("waiting", "生徒の接続待ち / Waiting...");
-      });
-
-      peer.on("connection", (incomingConn) => {
-        if (conn && conn.open) {
-          conn.close();
-        }
-        conn = incomingConn;
-        setupConnectionHandlers(conn);
-      });
-
-      peer.on("error", (err) => {
-        console.error(err);
-        if (err.type === "unavailable-id") {
-          peer.destroy();
-          createRoom();
-        } else {
-          showLobbyError("接続エラーが発生しました。再読み込みして試してください。(" + err.type + ")");
-        }
-      });
-    }
-
-    // joinRoom(code) を丸ごと差し替え（タイムアウトと詳細エラー表示を追加）
-    function joinRoom(code) {
-      role = "student";
-      setColor("#0f172a");
+    function startSession(code, role) {
+      if (!DEFAULT_GAS_URL || DEFAULT_GAS_URL.includes("ここにあなたのURL")) {
+        lobbyError.textContent = "HTML内の DEFAULT_GAS_URL にGASのURLを設定してください。";
+        lobbyError.classList.remove("hidden");
+        return;
+      }
       roomCode = code;
-      showLobbyStatus("ルーム " + code + " に接続中... / Connecting...");
-    
-      if (peer) peer.destroy();
-      peer = new Peer(undefined, PEER_CONFIG);
-    
-      const timeoutId = setTimeout(() => {
-        if (!conn || !conn.open) {
-          showLobbyError("接続がタイムアウトしました。Safariで開き直すか、Wi-Fi環境を確認してください。");
-        }
-      }, 10000);
-    
-      peer.on("open", () => {
-        conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
-        conn.on("open", () => clearTimeout(timeoutId));
-        setupConnectionHandlers(conn);
-      });
-    
-      peer.on("error", (err) => {
-        clearTimeout(timeoutId);
-        console.error(err);
-        showLobbyError("接続失敗 (" + err.type + ")：ルーム番号を確認するか、先生側を開き直してください。");
-      });
-    }
-
-
-    function setupConnectionHandlers(c) {
-      c.on("open", () => {
-        enterBoardScreen();
-        setConnectionStatus("connected", "接続中 / Connected");
-        // ホストなら現在の全ページ・全ストロークを即同期
-        if (role === "teacher") {
-          sendData({ type: "sync_all", pages, currentPage });
-        }
-      });
-
-      c.on("data", (msg) => handleIncomingData(msg));
-
-      c.on("close", () => {
-        setConnectionStatus("disconnected", "切断されました / Disconnected");
-      });
-
-      c.on("error", (err) => {
-        console.error("Conn error:", err);
-        setConnectionStatus("disconnected", "通信エラー / Error");
-      });
-    }
-
-    function sendData(payload) {
-      if (conn && conn.open) {
-        conn.send(payload);
-      }
-    }
-
-    function setConnectionStatus(state, text) {
-      connText.textContent = text;
-      connBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ";
-      connDot.className = "w-2 h-2 rounded-full ";
-      if (state === "connected") {
-        connBadge.className += "bg-emerald-100 text-emerald-800";
-        connDot.className += "bg-emerald-500";
-      } else if (state === "waiting") {
-        connBadge.className += "bg-amber-100 text-amber-800";
-        connDot.className += "bg-amber-500 animate-pulse";
-      } else {
-        connBadge.className += "bg-rose-100 text-rose-800";
-        connDot.className += "bg-rose-500";
-      }
-    }
-
-    function enterBoardScreen() {
+      setColor(role === "teacher" ? "#e11d48" : "#0f172a"); // 先生=赤, 生徒=黒
       lobbyScreen.classList.add("hidden");
       boardScreen.classList.remove("hidden");
       roomLabel.textContent = "Room: " + roomCode;
       updatePageIndicator();
       resizeCanvas();
+
+      // 初回取得 & 定期ポーリング開始
+      pollFromGAS();
+      pollTimer = setInterval(pollFromGAS, POLL_INTERVAL_MS);
     }
 
     // =========================================================
-    // 受信データ処理
+    // GAS 通信（POST送信 & GET差分取得）
     // =========================================================
-    function handleIncomingData(msg) {
-      if (!msg || !msg.type) return;
-
-      switch (msg.type) {
-        case "sync_all":
-          pages = msg.pages && msg.pages.length ? msg.pages : [[]];
-          currentPage = msg.currentPage || 0;
-          updatePageIndicator();
-          redrawAll();
-          break;
-
-        case "stroke_start": {
-          const s = msg.stroke;
-          ensurePageExists(s.page);
-          pages[s.page].push(s);
-          remoteActiveStrokes.set(s.id, s);
-          if (s.page === currentPage) {
-            drawDot(s);
-          }
-          break;
-        }
-
-        case "stroke_point": {
-          const s = remoteActiveStrokes.get(msg.id);
-          if (!s) return;
-          const prev = s.points[s.points.length - 1];
-          s.points.push(msg.point);
-          if (s.page === currentPage) {
-            drawSegment(s, prev, msg.point);
-          }
-          break;
-        }
-
-        case "stroke_end":
-          remoteActiveStrokes.delete(msg.id);
-          break;
-
-        case "stroke_remove":
-          if (pages[msg.page]) {
-            pages[msg.page] = pages[msg.page].filter((st) => st.id !== msg.id);
-            if (msg.page === currentPage) redrawAll();
-          }
-          break;
-
-        case "clear_page":
-          ensurePageExists(msg.page);
-          pages[msg.page] = [];
-          if (msg.page === currentPage) redrawAll();
-          break;
-
-        case "page_change":
-          ensurePageExists(msg.page);
-          currentPage = msg.page;
-          updatePageIndicator();
-          redrawAll();
-          break;
-
-        case "add_page":
-          pages.push([]);
-          currentPage = pages.length - 1;
-          updatePageIndicator();
-          redrawAll();
-          break;
+    async function sendEventToGAS(action, page, itemId, payload) {
+      setSyncStatus("sending", "送信中...");
+      try {
+        await fetch(DEFAULT_GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            mode: "wb",
+            room: roomCode,
+            page,
+            action,
+            itemId,
+            payload
+          })
+        });
+        setSyncStatus("ok", "同期OK");
+      } catch (err) {
+        console.error("GAS POST error:", err);
+        setSyncStatus("error", "送信エラー");
       }
     }
 
-    function ensurePageExists(idx) {
-      while (pages.length <= idx) pages.push([]);
+    async function pollFromGAS() {
+      if (isPolling || !roomCode) return;
+      isPolling = true;
+      try {
+        const sep = DEFAULT_GAS_URL.includes("?") ? "&" : "?";
+        const url = `${DEFAULT_GAS_URL}${sep}mode=wb&room=${encodeURIComponent(roomCode)}&afterRow=${lastSyncedRow}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+
+        if (data.status === "ok") {
+          lastSyncedRow = Math.max(lastSyncedRow, Number(data.lastRow || 1));
+          let needRedraw = false;
+
+          for (const ev of (data.events || [])) {
+            const p = ev.page;
+            if (p < 0 || p >= TOTAL_PAGES) continue;
+
+            if (ev.action === "add") {
+              if (!appliedIds.has(ev.itemId)) {
+                appliedIds.add(ev.itemId);
+                pages[p].push(ev.payload);
+                if (p === currentPage) needRedraw = true;
+              }
+            } else if (ev.action === "remove") {
+              const beforeLen = pages[p].length;
+              pages[p] = pages[p].filter((item) => item.id !== ev.itemId);
+              if (pages[p].length !== beforeLen && p === currentPage) needRedraw = true;
+            } else if (ev.action === "clear") {
+              if (!appliedIds.has(ev.itemId)) {
+                appliedIds.add(ev.itemId);
+                pages[p] = [];
+                if (p === currentPage) needRedraw = true;
+              }
+            }
+          }
+
+          if (needRedraw) redrawAll();
+          setSyncStatus("ok", "同期OK");
+        }
+      } catch (err) {
+        console.error("GAS GET error:", err);
+        setSyncStatus("error", "同期エラー");
+      } finally {
+        isPolling = false;
+      }
+    }
+
+    function setSyncStatus(state, text) {
+      syncText.textContent = text;
+      syncBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ";
+      syncDot.className = "w-2 h-2 rounded-full ";
+      if (state === "ok") {
+        syncBadge.className += "bg-emerald-100 text-emerald-800";
+        syncDot.className += "bg-emerald-500";
+      } else if (state === "sending") {
+        syncBadge.className += "bg-indigo-100 text-indigo-800";
+        syncDot.className += "bg-indigo-500 animate-pulse";
+      } else {
+        syncBadge.className += "bg-rose-100 text-rose-800";
+        syncDot.className += "bg-rose-500";
+      }
     }
 
     // =========================================================
-    // キャンバスリサイズ（1:1 正方形フィット + Retina対応）
+    // キャンバスリサイズ（1:1 正方形 + Retina対応）
     // =========================================================
     function resizeCanvas() {
       const rect = canvasStage.getBoundingClientRect();
@@ -467,7 +379,6 @@
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(size * dpr);
       canvas.height = Math.floor(size * dpr);
-
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       redrawAll();
     }
@@ -475,51 +386,48 @@
     window.addEventListener("resize", resizeCanvas);
 
     // =========================================================
-    // 描画ロジック
+    // 描画ロジック（ペン・消しゴム・文字）
     // =========================================================
     function getNormalizedPoint(e) {
       const rect = canvas.getBoundingClientRect();
       return {
-        x: (e.clientX - rect.left) / rect.width,
-        y: (e.clientY - rect.top) / rect.height
+        x: Math.round(((e.clientX - rect.left) / rect.width) * 10000) / 10000,
+        y: Math.round(((e.clientY - rect.top) / rect.height) * 10000) / 10000
       };
     }
 
-    function applyStrokeStyle(stroke) {
-      const displaySize = canvas.getBoundingClientRect().width;
-      const scaledWidth = (stroke.width / LOGICAL_SIZE) * displaySize;
+    function applyStrokeStyle(item, displaySize) {
+      const scaledWidth = (item.width / LOGICAL_SIZE) * displaySize;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.lineWidth = Math.max(1, scaledWidth);
 
-      if (stroke.tool === "eraser") {
+      if (item.tool === "eraser") {
         ctx.globalCompositeOperation = "destination-out";
         ctx.strokeStyle = "rgba(0,0,0,1)";
         ctx.fillStyle = "rgba(0,0,0,1)";
       } else {
         ctx.globalCompositeOperation = "source-over";
-        ctx.strokeStyle = stroke.color;
-        ctx.fillStyle = stroke.color;
+        ctx.strokeStyle = item.color;
+        ctx.fillStyle = item.color;
       }
     }
 
-    function drawDot(stroke) {
-      if (!stroke.points.length) return;
-      const displaySize = canvas.getBoundingClientRect().width;
-      applyStrokeStyle(stroke);
-      const p = stroke.points[0];
-      ctx.beginPath();
-      ctx.arc(p.x * displaySize, p.y * displaySize, ctx.lineWidth / 2, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    function drawTextItem(item, displaySize) {
+      const fontSize = Math.max(12, (item.fontSize / LOGICAL_SIZE) * displaySize);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = item.color;
+      ctx.font = `bold ${fontSize}px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif`;
+      ctx.textBaseline = "top";
 
-    function drawSegment(stroke, p1, p2) {
-      const displaySize = canvas.getBoundingClientRect().width;
-      applyStrokeStyle(stroke);
-      ctx.beginPath();
-      ctx.moveTo(p1.x * displaySize, p1.y * displaySize);
-      ctx.lineTo(p2.x * displaySize, p2.y * displaySize);
-      ctx.stroke();
+      const lines = String(item.text || "").split("\n");
+      const lineHeight = fontSize * 1.25;
+      const startX = item.x * displaySize;
+      const startY = item.y * displaySize;
+
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, startX, startY + idx * lineHeight);
+      });
     }
 
     function redrawAll() {
@@ -528,44 +436,59 @@
       ctx.clearRect(0, 0, displaySize, displaySize);
 
       const list = pages[currentPage] || [];
-      for (const stroke of list) {
-        if (!stroke.points.length) continue;
-        if (stroke.points.length === 1) {
-          drawDot(stroke);
-          continue;
+      for (const item of list) {
+        if (item.type === "text") {
+          drawTextItem(item, displaySize);
+        } else if (item.points && item.points.length) {
+          applyStrokeStyle(item, displaySize);
+          if (item.points.length === 1) {
+            const p = item.points[0];
+            ctx.beginPath();
+            ctx.arc(p.x * displaySize, p.y * displaySize, ctx.lineWidth / 2, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(item.points[0].x * displaySize, item.points[0].y * displaySize);
+            for (let i = 1; i < item.points.length; i++) {
+              ctx.lineTo(item.points[i].x * displaySize, item.points[i].y * displaySize);
+            }
+            ctx.stroke();
+          }
         }
-        applyStrokeStyle(stroke);
-        ctx.beginPath();
-        ctx.moveTo(stroke.points[0].x * displaySize, stroke.points[0].y * displaySize);
-        for (let i = 1; i < stroke.points.length; i++) {
-          ctx.lineTo(stroke.points[i].x * displaySize, stroke.points[i].y * displaySize);
-        }
-        ctx.stroke();
       }
       ctx.globalCompositeOperation = "source-over";
     }
 
-    // Pointer Events（指・ペン・マウス共通）
+    // ポインターイベント
     canvas.addEventListener("pointerdown", (e) => {
       e.preventDefault();
+      const pt = getNormalizedPoint(e);
+
+      // 文字モードならモーダルを開く
+      if (currentTool === "text") {
+        pendingTextPoint = pt;
+        textModalInput.value = "";
+        textModal.classList.remove("hidden");
+        setTimeout(() => textModalInput.focus(), 50);
+        return;
+      }
+
+      // ペン / 消しゴム
       canvas.setPointerCapture(e.pointerId);
       isDrawing = true;
-
-      const pt = getNormalizedPoint(e);
       const preset = SIZE_PRESETS[sizeIndex];
       activeStroke = {
         id: myClientId + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
         author: myClientId,
-        page: currentPage,
+        type: "stroke",
         tool: currentTool,
         color: currentColor,
         width: currentTool === "eraser" ? preset.eraser : preset.pen,
         points: [pt]
       };
-
+      appliedIds.add(activeStroke.id);
       pages[currentPage].push(activeStroke);
-      drawDot(activeStroke);
-      sendData({ type: "stroke_start", stroke: activeStroke });
+      redrawAll();
     });
 
     canvas.addEventListener("pointermove", (e) => {
@@ -573,67 +496,91 @@
       e.preventDefault();
       const pt = getNormalizedPoint(e);
       const prev = activeStroke.points[activeStroke.points.length - 1];
-
-      // 微小な揺れを間引いて通信量を削減
       const dx = pt.x - prev.x;
       const dy = pt.y - prev.y;
-      if (dx * dx + dy * dy < 0.000004) return;
+      if (dx * dx + dy * dy < 0.000016) return; // GASの軽量化のため少し間引く
 
       activeStroke.points.push(pt);
-      drawSegment(activeStroke, prev, pt);
-      sendData({ type: "stroke_point", id: activeStroke.id, point: pt });
+      const displaySize = canvas.getBoundingClientRect().width;
+      applyStrokeStyle(activeStroke, displaySize);
+      ctx.beginPath();
+      ctx.moveTo(prev.x * displaySize, prev.y * displaySize);
+      ctx.lineTo(pt.x * displaySize, pt.y * displaySize);
+      ctx.stroke();
     });
 
-    function endStroke(e) {
+    function finishStroke(e) {
       if (!isDrawing || !activeStroke) return;
       if (e) e.preventDefault();
-      sendData({ type: "stroke_end", id: activeStroke.id });
+      const finished = activeStroke;
+      const targetPage = currentPage;
       isDrawing = false;
       activeStroke = null;
+      // 描き終わったらGASへ送信
+      sendEventToGAS("add", targetPage, finished.id, finished);
     }
 
-    canvas.addEventListener("pointerup", endStroke);
-    canvas.addEventListener("pointercancel", endStroke);
+    canvas.addEventListener("pointerup", finishStroke);
+    canvas.addEventListener("pointercancel", finishStroke);
+
+    // 文字入力モーダル確定
+    document.getElementById("btn-text-cancel").addEventListener("click", () => {
+      textModal.classList.add("hidden");
+      pendingTextPoint = null;
+    });
+
+    document.getElementById("btn-text-ok").addEventListener("click", () => {
+      const text = textModalInput.value.trim();
+      textModal.classList.add("hidden");
+      if (!text || !pendingTextPoint) return;
+
+      const preset = SIZE_PRESETS[sizeIndex];
+      const textItem = {
+        id: myClientId + "-txt-" + Date.now(),
+        author: myClientId,
+        type: "text",
+        color: currentColor,
+        fontSize: preset.font,
+        x: pendingTextPoint.x,
+        y: pendingTextPoint.y,
+        text
+      };
+      pendingTextPoint = null;
+
+      appliedIds.add(textItem.id);
+      pages[currentPage].push(textItem);
+      redrawAll();
+      sendEventToGAS("add", currentPage, textItem.id, textItem);
+    });
 
     // =========================================================
     // ツールバー操作
     // =========================================================
     function setColor(hex) {
       currentColor = hex;
-      currentTool = "pen";
+      if (currentTool === "eraser") currentTool = "pen";
       updateToolUI();
     }
 
     function updateToolUI() {
       document.querySelectorAll(".color-dot").forEach((el) => {
-        el.classList.toggle("active", currentTool === "pen" && el.dataset.color === currentColor);
+        el.classList.toggle("active", currentTool !== "eraser" && el.dataset.color === currentColor);
       });
-      const btnPen = document.getElementById("btn-tool-pen");
-      const btnEraser = document.getElementById("btn-tool-eraser");
-      if (currentTool === "pen") {
-        btnPen.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white tool-btn";
-        btnEraser.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 tool-btn";
-      } else {
-        btnPen.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 tool-btn";
-        btnEraser.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white tool-btn";
-      }
+      const activeCls = "px-2 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white tool-btn";
+      const idleCls = "px-2 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 tool-btn";
+      document.getElementById("btn-tool-pen").className = currentTool === "pen" ? activeCls : idleCls;
+      document.getElementById("btn-tool-text").className = currentTool === "text" ? activeCls : idleCls;
+      document.getElementById("btn-tool-eraser").className = currentTool === "eraser" ? activeCls : idleCls;
       document.getElementById("btn-size").textContent = SIZE_PRESETS[sizeIndex].label;
+      canvas.style.cursor = currentTool === "text" ? "text" : "crosshair";
     }
 
     document.querySelectorAll(".color-dot").forEach((btn) => {
       btn.addEventListener("click", () => setColor(btn.dataset.color));
     });
-
-    document.getElementById("btn-tool-pen").addEventListener("click", () => {
-      currentTool = "pen";
-      updateToolUI();
-    });
-
-    document.getElementById("btn-tool-eraser").addEventListener("click", () => {
-      currentTool = "eraser";
-      updateToolUI();
-    });
-
+    document.getElementById("btn-tool-pen").addEventListener("click", () => { currentTool = "pen"; updateToolUI(); });
+    document.getElementById("btn-tool-text").addEventListener("click", () => { currentTool = "text"; updateToolUI(); });
+    document.getElementById("btn-tool-eraser").addEventListener("click", () => { currentTool = "eraser"; updateToolUI(); });
     document.getElementById("btn-size").addEventListener("click", () => {
       sizeIndex = (sizeIndex + 1) % SIZE_PRESETS.length;
       updateToolUI();
@@ -647,14 +594,14 @@
         : "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-500 border border-slate-200 tool-btn";
     });
 
-    // Undo（自分が描いた最後の1画を取り消す）
+    // Undo（自分が追加した最後の線 or 文字を取り消す）
     document.getElementById("btn-undo").addEventListener("click", () => {
       const list = pages[currentPage];
       for (let i = list.length - 1; i >= 0; i--) {
         if (list[i].author === myClientId) {
           const removed = list.splice(i, 1)[0];
           redrawAll();
-          sendData({ type: "stroke_remove", page: currentPage, id: removed.id });
+          sendEventToGAS("remove", currentPage, removed.id, {});
           return;
         }
       }
@@ -663,40 +610,22 @@
     // 全消去
     document.getElementById("btn-clear").addEventListener("click", () => {
       if (!confirm("このページをすべて消去しますか？\nClear this page for both of you?")) return;
+      const clearId = myClientId + "-clr-" + Date.now();
+      appliedIds.add(clearId);
       pages[currentPage] = [];
       redrawAll();
-      sendData({ type: "clear_page", page: currentPage });
+      sendEventToGAS("clear", currentPage, clearId, {});
     });
 
-    // ページ切り替え
+    // ページ切り替え（1〜5ページ）
     function updatePageIndicator() {
-      document.getElementById("page-indicator").textContent = `${currentPage + 1} / ${pages.length}`;
+      document.getElementById("page-indicator").textContent = `${currentPage + 1} / ${TOTAL_PAGES}`;
     }
-
     document.getElementById("btn-prev-page").addEventListener("click", () => {
-      if (currentPage > 0) {
-        currentPage--;
-        updatePageIndicator();
-        redrawAll();
-        sendData({ type: "page_change", page: currentPage });
-      }
+      if (currentPage > 0) { currentPage--; updatePageIndicator(); redrawAll(); }
     });
-
     document.getElementById("btn-next-page").addEventListener("click", () => {
-      if (currentPage < pages.length - 1) {
-        currentPage++;
-        updatePageIndicator();
-        redrawAll();
-        sendData({ type: "page_change", page: currentPage });
-      }
-    });
-
-    document.getElementById("btn-add-page").addEventListener("click", () => {
-      pages.push([]);
-      currentPage = pages.length - 1;
-      updatePageIndicator();
-      redrawAll();
-      sendData({ type: "add_page" });
+      if (currentPage < TOTAL_PAGES - 1) { currentPage++; updatePageIndicator(); redrawAll(); }
     });
 
     // 招待リンクコピー
@@ -713,7 +642,7 @@
       }
     });
 
-    // PNG画像として保存（白背景＋線）
+    // PNG画像として保存
     document.getElementById("btn-save-png").addEventListener("click", () => {
       const exportCanvas = document.createElement("canvas");
       exportCanvas.width = canvas.width;

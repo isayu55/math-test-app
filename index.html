@@ -166,7 +166,15 @@
         class="mt-3 w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm transition active:scale-[0.98]">
         📚 Practice Homework / 類題（宿題）を解く
       </button>
+
+      <!-- ▼ 追加：テスト結果を見るボタン -->
+      <button id="btn-view-my-results" type="button"
+        class="mt-2.5 w-full py-3.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm shadow-sm transition active:scale-[0.98]">
+        📊 View My Results / テスト結果を見る
+      </button>
+
       <p id="homework-login-status" class="hidden mt-2 text-center text-xs font-bold text-rose-600"></p>
+
 
       <!-- Teacher Mode Entry -->
       <div class="mt-5 pt-4 border-t border-slate-100 text-center">
@@ -2611,6 +2619,47 @@
       }
     });
 
+        document.getElementById("btn-view-my-results").addEventListener("click", async () => {
+      const nameInput = document.getElementById("student-name");
+      const name = (nameInput ? nameInput.value : "").trim();
+      const statusEl = document.getElementById("homework-login-status");
+
+      if (!name) {
+        statusEl.textContent = "⚠️ 名前を入力してください / Please enter your name.";
+        statusEl.className = "mt-2 text-center text-xs font-bold text-rose-600";
+        statusEl.classList.remove("hidden");
+        return;
+      }
+
+      statusEl.textContent = "☁️ テスト結果を読み込み中... / Loading results...";
+      statusEl.className = "mt-2 text-center text-xs font-bold text-indigo-600";
+      statusEl.classList.remove("hidden");
+
+      try {
+        const url = getActiveGasUrl();
+        const sep = url.includes("?") ? "&" : "?";
+        const res = await fetch(`${url}${sep}mode=student_homework&name=${encodeURIComponent(name)}`);
+        const data = await res.json();
+
+        if (!data.latestRecord) {
+          statusEl.textContent = "⚠️ この名前のテスト結果が見つかりません。";
+          statusEl.className = "mt-2 text-center text-xs font-bold text-amber-600";
+          return;
+        }
+
+        state.studentName = name;
+        state.reviewReturnTarget = "start";
+        document.getElementById("gas-sync-badge").classList.add("hidden");
+        statusEl.classList.add("hidden");
+
+        // 既存の振り返り画面をそのまま開く（点数・分野別グラフ・全40問の解説・類題ボタン付き）
+        openReviewScreen(data.latestRecord);
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "❌ 読み込みに失敗しました。もう一度試してください。";
+        statusEl.className = "mt-2 text-center text-xs font-bold text-rose-600";
+      }
+    });
 
   </script>
 </body>

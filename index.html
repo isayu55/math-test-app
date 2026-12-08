@@ -159,8 +159,13 @@
         class="w-full py-4 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-indigo-200 transition flex flex-col items-center justify-center"
       >
         <span>Start Test</span>
+        <p id="homework-login-status" class="hidden text-center text-xs font-bold text-rose-600"></p>
         <span class="text-xs font-medium text-indigo-100 mt-0.5">テストをはじめる</span>
-      </button>
+        </button>
+        <button id="btn-start-homework" type="button"
+          class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm transition active:scale-[0.98]">
+          📚 Practice Homework / 類題（宿題）を解く
+        </button>
 
       <!-- Teacher Mode Entry -->
       <div class="mt-5 pt-4 border-t border-slate-100 text-center">
@@ -2048,7 +2053,7 @@
             ${exprPreview}
           </div>
           ${q.svg ? `<div class="mb-3 flex justify-center bg-slate-50 rounded-xl p-3 border border-slate-100">${q.svg}</div>` : ""}
-
+          ${state.reviewReturnTarget === "teacher" ? renderTeacherPracticeStatus(state.activeReviewRecord.studentName, q.id) : ""}
           <!-- Student Answer vs Correct Answer -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 rounded-xl p-3 border border-slate-100 text-xs sm:text-sm mb-3">
             <div>
@@ -2107,25 +2112,34 @@
 
           simBox.querySelector(".btn-sim-check").addEventListener("click", () => {
             const st = checkSingleAnswer(sim, simResp);
+            const isCorrect = (st === "correct");
             const fb = simBox.querySelector(".sim-feedback");
             const stBadge = simBox.querySelector(".sim-status");
             stBadge.classList.remove("hidden");
             fb.classList.remove("hidden");
 
-            if (st === "correct") {
+            // 生徒モードのときはGASへ記録送信
+            if (state.reviewReturnTarget !== "teacher") {
+              postPracticeLog(q.id, sIdx, isCorrect, formatAnswerText(sim, simResp));
+            }
+
+            if (isCorrect) {
               stBadge.className = "sim-status text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md";
               stBadge.textContent = "Correct! / 正解 🎉";
               fb.className = "sim-feedback rounded-xl p-2.5 text-xs space-y-1 border border-emerald-200 bg-emerald-50/60";
+              fb.innerHTML = `
+                <p class="font-bold text-slate-800">Answer / 正解: <span class="text-indigo-700">${sim.displayCorrect}</span></p>
+                <p class="text-slate-700">${sim.expEn}</p>
+                <p class="text-slate-500">${sim.expJa}</p>
+              `;
             } else {
               stBadge.className = "sim-status text-[11px] font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md";
               stBadge.textContent = "Try Again / もう一度";
               fb.className = "sim-feedback rounded-xl p-2.5 text-xs space-y-1 border border-rose-200 bg-rose-50/60";
+              fb.innerHTML = `
+                <p class="font-bold text-rose-700">❌ Incorrect. Try again! / ざんねん！正解するまで答えはひみつです。もう一度考えてみよう！</p>
+              `;
             }
-            fb.innerHTML = `
-              <p class="font-bold text-slate-800">Answer / 正解: <span class="text-indigo-700">${sim.displayCorrect}</span></p>
-              <p class="text-slate-700">${sim.expEn}</p>
-              <p class="text-slate-500">${sim.expJa}</p>
-            `;
           });
 
           simContainer.appendChild(simBox);
@@ -2135,21 +2149,67 @@
       });
     }
 
+    function renderTeacherPracticeStatus(studentName, qid) {
+      const logs = (window.teacherPracticeLogs || []).filter(
+        (l) => l.studentName === studentName && l.qid === qid
+      );
+
+      // 類題1 (simIdx=0) と 類題2 (simIdx=1) の状態を集計
+      const badges = [0, 1].map((idx) => {
+        const subLogs = logs.filter((l) => l.simIdx === idx);
+        if (subLogs.length === 0) {
+          return `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-xs">類題${idx + 1}: 未着手</span>`;
+        }
+        const solved = subLogs.some((l) => l.isCorrect);
+        const attempts = subLogs.map((l) => `${l.isCorrect ? "⭕" : "❌"}${l.userAnswer}`).join(" → ");
+        if (solved) {
+          return `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-bold">類題${idx + 1}: ✅クリア (${subLogs.length}回: ${attempts})</span>`;
+        }
+        return `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-xs font-bold">類題${idx + 1}: ❌不正解中 (${subLogs.length}回: ${attempts})</span>`;
+      });
+
+      return `<div class="mt-2 flex flex-wrap gap-1.5">${badges.join("")}</div>`;
+    }
+
+
     // =========================================================
     // 10. WRONG QUESTIONS SIMILAR PRACTICE MODE
     // =========================================================
-    function startWrongPracticeMode() {
-      const wrongIds = state.activeReviewRecord._computed.wrongIds;
+    // 類題の解答ログをGASへ送信する共通関数
+    function postPracticeLog(qid, simIdx, isCorrect, userAnswerStr) {
+      const url = getActiveGasUrl();
+      if (!url) return;
+      const studentName = state.studentName || (state.activeReviewRecord && state.activeReviewRecord.studentName) || "Student";
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          mode: "practice",
+          studentName,
+          qid,
+          simIdx, // 0 or 1
+          isCorrect,
+          userAnswer: userAnswerStr
+        })
+      }).catch(err => console.error("Practice POST error:", err));
+    }
+
+    function startWrongPracticeMode(customWrongIds = null, returnToStart = false) {
+      const wrongIds = customWrongIds || (state.activeReviewRecord && state.activeReviewRecord._computed.wrongIds);
       if (!wrongIds || wrongIds.length === 0) return;
+
+      state.practiceReturnTarget = returnToStart ? "start" : "results";
+      document.getElementById("btn-exit-practice").textContent =
+        returnToStart ? "← Home / トップへ戻る" : "← Review / 振り返りへ戻る";
 
       state.practiceQueue = [];
       state.practiceAnswers = {};
       wrongIds.forEach(qid => {
-        const q = QUESTIONS.find(item => item.id === qid);
+        const q = QUESTIONS.find(item => item.id === Number(qid));
         if (q && q.similar) {
           q.similar.forEach((sim, idx) => {
-            const key = `${qid}_${idx}`;
-            state.practiceQueue.push({ key, originId: qid, simIndex: idx + 1, data: sim });
+            const key = `${q.id}_${idx}`;
+            state.practiceQueue.push({ key, originId: q.id, simIdx: idx, simIndex: idx + 1, data: sim });
             state.practiceAnswers[key] = { choice: null, inputs: {}, dontKnow: false, checked: false, isCorrect: false };
           });
         }
@@ -2159,6 +2219,39 @@
       renderPracticeQuestion();
       switchScreen("screen-practice");
     }
+    function showPracticeFeedback(sim, isCorrect) {
+      const fbBox = document.getElementById("p-feedback-box");
+      const stBadge = document.getElementById("p-status-badge");
+      const correctEl = document.getElementById("p-feedback-correct");
+      const expBox = fbBox.querySelector("div"); // 解説ボックス
+
+      stBadge.classList.remove("hidden");
+      fbBox.classList.remove("hidden");
+
+      if (isCorrect) {
+        stBadge.className = "text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700";
+        stBadge.textContent = "Correct! / 正解 🎉";
+        fbBox.className = "mt-5 rounded-2xl p-4 border border-emerald-200 bg-emerald-50/70 animate-fade";
+        document.getElementById("p-feedback-title").textContent = "Awesome! That's correct! / 正解です！";
+        document.getElementById("p-feedback-title").className = "font-extrabold text-sm text-emerald-700 mb-1";
+        correctEl.textContent = `Correct Answer / 正解: ${sim.displayCorrect}`;
+        correctEl.classList.remove("hidden");
+        document.getElementById("p-exp-en").textContent = sim.expEn;
+        document.getElementById("p-exp-jp").textContent = sim.expJa;
+        if (expBox) expBox.classList.remove("hidden");
+      } else {
+        stBadge.className = "text-xs font-extrabold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700";
+        stBadge.textContent = "Try Again / もう一度";
+        fbBox.className = "mt-5 rounded-2xl p-4 border border-rose-200 bg-rose-50/70 animate-fade";
+        document.getElementById("p-feedback-title").textContent = "Not quite! Try again / ざんねん！もう一回考えてみよう";
+        document.getElementById("p-feedback-title").className = "font-extrabold text-sm text-rose-700 mb-1";
+        // 正解するまで答えと解説を隠す
+        correctEl.classList.add("hidden");
+        if (expBox) expBox.classList.add("hidden");
+      }
+    }
+
+
 
     function renderPracticeQuestion() {
       const item = state.practiceQueue[state.practiceIndex];
@@ -2199,30 +2292,6 @@
           : "Next / つぎへ →";
     }
 
-    function showPracticeFeedback(sim, isCorrect) {
-      const fbBox = document.getElementById("p-feedback-box");
-      const stBadge = document.getElementById("p-status-badge");
-      stBadge.classList.remove("hidden");
-      fbBox.classList.remove("hidden");
-
-      if (isCorrect) {
-        stBadge.className = "text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700";
-        stBadge.textContent = "Correct! / 正解 🎉";
-        fbBox.className = "mt-5 rounded-2xl p-4 border border-emerald-200 bg-emerald-50/70 animate-fade";
-        document.getElementById("p-feedback-title").textContent = "Awesome! That's correct! / 正解です！";
-        document.getElementById("p-feedback-title").className = "font-extrabold text-sm text-emerald-700 mb-1";
-      } else {
-        stBadge.className = "text-xs font-extrabold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700";
-        stBadge.textContent = "Not quite / おしい！";
-        fbBox.className = "mt-5 rounded-2xl p-4 border border-rose-200 bg-rose-50/70 animate-fade";
-        document.getElementById("p-feedback-title").textContent = "Check the explanation below / 下の解説を確認しよう";
-        document.getElementById("p-feedback-title").className = "font-extrabold text-sm text-rose-700 mb-1";
-      }
-
-      document.getElementById("p-feedback-correct").textContent = `Correct Answer / 正解: ${sim.displayCorrect}`;
-      document.getElementById("p-exp-en").textContent = sim.expEn;
-      document.getElementById("p-exp-jp").textContent = sim.expJa;
-    }
 
     // =========================================================
     // 11. TEACHER MODE (GAS FETCH + LOCAL HISTORY)
@@ -2310,6 +2379,7 @@
         }
 
         const records = Array.isArray(data) ? data : (data.records || []);
+        window.teacherPracticeLogs = data.practiceLogs || [];
         statusEl.textContent = `✓ ${records.length} 件の結果を取得しました。`;
         statusEl.className = "text-xs font-bold text-emerald-600";
         renderSubmissionRow(listEl, records, "スプレッドシートに記録がまだありません。");
@@ -2442,10 +2512,12 @@
       copyTextToClipboard(buildCopySummaryText());
     });
 
-    document.getElementById("btn-launch-wrong-practice").addEventListener("click", startWrongPracticeMode);
+    document.getElementById("btn-launch-wrong-practice").addEventListener("click", () => startWrongPracticeMode(null, false));
 
     // Practice Mode Events
-    document.getElementById("btn-exit-practice").addEventListener("click", () => switchScreen("screen-results"));
+    document.getElementById("btn-exit-practice").addEventListener("click", () => {
+      switchScreen(state.practiceReturnTarget === "start" ? "screen-start" : "screen-results");
+    });
 
     document.getElementById("btn-p-check").addEventListener("click", () => {
       const item = state.practiceQueue[state.practiceIndex];
@@ -2454,8 +2526,10 @@
       r.checked = true;
       r.isCorrect = (st === "correct");
       showPracticeFeedback(item.data, r.isCorrect);
-    });
 
+      // 正解・不正解どちらも毎回GASへ送信
+      postPracticeLog(item.originId, item.simIdx, r.isCorrect, formatAnswerText(item.data, r));
+    });
     document.getElementById("btn-p-prev").addEventListener("click", () => {
       if (state.practiceIndex > 0) {
         state.practiceIndex--;
@@ -2471,7 +2545,7 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
         showToast("Great job finishing practice! / 類題演習おつかれさま！");
-        switchScreen("screen-results");
+        switchScreen(state.practiceReturnTarget === "start" ? "screen-start" : "screen-results");
       }
     });
 
@@ -2492,6 +2566,50 @@
       renderLocalSubmissionsList();
       showToast("Local history cleared / ローカル履歴を削除しました");
     });
+
+    let currentPracticeLogs = []; // 生徒の類題クリア状況保持用
+
+    document.getElementById("btn-start-homework").addEventListener("click", async () => {
+      const nameInput = document.getElementById("student-name");
+      const name = (nameInput ? nameInput.value : "").trim();
+      const statusEl = document.getElementById("homework-login-status");
+
+      if (!name) {
+        statusEl.textContent = "⚠️ 名前を入力してください / Please enter your name.";
+        statusEl.className = "mt-2 text-center text-xs font-bold text-rose-600";
+        statusEl.classList.remove("hidden");
+        return;
+      }
+
+      statusEl.textContent = "☁️ 間違えた問題を読み込み中... / Loading...";
+      statusEl.className = "mt-2 text-center text-xs font-bold text-indigo-600";
+      statusEl.classList.remove("hidden");
+
+      try {
+        const url = getActiveGasUrl();
+        const sep = url.includes("?") ? "&" : "?";
+        const res = await fetch(`${url}${sep}mode=student_homework&name=${encodeURIComponent(name)}`);
+        const data = await res.json();
+
+        if (!data.wrongIds || data.wrongIds.length === 0) {
+          statusEl.textContent = "⚠️ この名前のテスト結果（間違えた問題）が見つかりません。";
+          statusEl.className = "mt-2 text-center text-xs font-bold text-amber-600";
+          return;
+        }
+
+        state.studentName = name;
+        statusEl.classList.add("hidden");
+
+        // ホームへ戻る設定（true）で類題演習モードを起動
+        startWrongPracticeMode(data.wrongIds, true);
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "❌ 読み込みに失敗しました。もう一度試してください。";
+        statusEl.className = "mt-2 text-center text-xs font-bold text-rose-600";
+      }
+    });
+
+
   </script>
 </body>
 </html>

@@ -2366,18 +2366,18 @@
           statusEl.classList.add("hidden");
           return;
         }
-
+    
         const sep = url.includes("?") ? "&" : "?";
         const res = await fetch(`${url}${sep}key=${encodeURIComponent(pass)}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`); // ← ここに移動！
         const data = await res.json();
-
+    
         if (data.error) {
           statusEl.textContent = "❌ パスワードが違います / Wrong password";
           statusEl.className = "text-xs font-bold text-rose-600";
           return;
         }
-
+    
         const records = Array.isArray(data) ? data : (data.records || []);
         window.teacherPracticeLogs = data.practiceLogs || [];
         statusEl.textContent = `✓ ${records.length} 件の結果を取得しました。`;
@@ -2389,6 +2389,7 @@
         statusEl.className = "text-xs font-bold text-rose-600";
       }
     }
+
 
     function buildCopySummaryText() {
       const rec = state.activeReviewRecord;

@@ -465,6 +465,46 @@
       </div>
     </section>
 
+    <!-- ▼ 追加：授業用 宿題＆20問ドリル 進捗モニター -->
+    <section class="bg-white rounded-3xl shadow-md shadow-slate-200/50 border border-slate-100 p-5 sm:p-6 mb-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">📋 宿題・20問ドリル 進捗モニター</h2>
+          <p class="text-xs text-slate-500">解答状況と誤答履歴を授業中にリアルタイム確認</p>
+        </div>
+        <button id="btn-refresh-monitor" type="button"
+          class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition active:scale-95">
+          🔄 最新に更新
+        </button>
+      </div>
+
+      <!-- 生徒選択 & フィルター -->
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <select id="monitor-student-select" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-slate-50">
+          <option value="">（先に上の「結果を取得」を押してください）</option>
+        </select>
+        <select id="monitor-status-filter" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-slate-50">
+          <option value="all">すべて表示</option>
+          <option value="mistake">❌ 誤答あり / 不正解中のみ</option>
+          <option value="unsolved">⬜ 未クリアのみ</option>
+        </select>
+      </div>
+
+      <!-- タブ切替 -->
+      <div class="flex gap-2 mb-4">
+        <button data-mtab="drill" class="monitor-tab flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-indigo-600 text-white transition">
+          🎯 20問ドリル (Q6〜Q18)
+        </button>
+        <button data-mtab="homework" class="monitor-tab flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+          📚 前回の宿題（通常類題）
+        </button>
+      </div>
+
+      <div id="teacher-monitor-body" class="space-y-2.5 text-xs text-slate-500">
+        <p class="bg-slate-50 rounded-xl p-4 text-center">上の「スプシから結果を取得」を押すと表示されます。</p>
+      </div>
+    </section>
+
     <!-- Spreadsheet Results List -->
     <section class="bg-white rounded-3xl shadow-md shadow-slate-200/50 border border-slate-100 p-5 sm:p-6 mb-5">
       <h2 class="text-base font-extrabold text-slate-900 mb-1">Spreadsheet Submissions / スプシの記録</h2>
@@ -2373,7 +2413,7 @@
       );
     }
 
-    async function fetchResultsFromGAS() {
+    async function fetchResultsFromGAS(silentReusePass = false) {
       const url = getActiveGasUrl();
       const statusEl = document.getElementById("teacher-gas-status");
       const listEl = document.getElementById("teacher-gas-list");
@@ -2385,40 +2425,52 @@
         return;
       }
 
+      const pass = (silentReusePass && window._teacherPass)
+        ? window._teacherPass
+        : prompt("Teacher Password / 先生用パスワードを入力してください");
+      if (!pass) return;
+
       statusEl.textContent = "☁️ スプレッドシートから取得中...";
       statusEl.className = "text-xs font-bold text-indigo-600";
       statusEl.classList.remove("hidden");
 
       try {
-        const pass = prompt("Teacher Password / 先生用パスワードを入力してください");
-        if (!pass) {
-          statusEl.classList.add("hidden");
-          return;
-        }
-    
         const sep = url.includes("?") ? "&" : "?";
         const res = await fetch(`${url}${sep}key=${encodeURIComponent(pass)}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`); // ← ここに移動！
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-    
+
         if (data.error) {
+          window._teacherPass = null;
           statusEl.textContent = "❌ パスワードが違います / Wrong password";
           statusEl.className = "text-xs font-bold text-rose-600";
           return;
         }
-    
+
+        window._teacherPass = pass;
         const records = Array.isArray(data) ? data : (data.records || []);
+        window.teacherRecords = records;
         window.teacherPracticeLogs = data.practiceLogs || [];
-        statusEl.textContent = `✓ ${records.length} 件の結果を取得しました。`;
+
+        // 20問ドリル問題リストが未取得なら同時取得
+        if (!window.teacherDrillBank) {
+          try {
+            const dRes = await fetch(`${url}${sep}mode=drill_bank`);
+            const dData = await dRes.json();
+            if (dData.status === "ok") window.teacherDrillBank = dData.drills || [];
+          } catch (e) { console.error("Drill bank load error:", e); }
+        }
+
+        statusEl.textContent = `✓ ${records.length} 件の結果と ${window.teacherPracticeLogs.length} 件の類題ログを取得しました。`;
         statusEl.className = "text-xs font-bold text-emerald-600";
         renderSubmissionRow(listEl, records, "スプレッドシートに記録がまだありません。");
+        refreshTeacherMonitorUI();
       } catch (err) {
         console.error("GAS GET error:", err);
         statusEl.textContent = "❌ 取得に失敗しました。GASのURLと「全員に公開」設定を確認してください。";
         statusEl.className = "text-xs font-bold text-rose-600";
       }
     }
-
 
     function buildCopySummaryText() {
       const rec = state.activeReviewRecord;
@@ -2680,7 +2732,7 @@
         statusEl.className = "mt-2 text-center text-xs font-bold text-rose-600";
       }
     });
-    
+
     const DRILL_UNIT_LABELS = {
       6: "3桁 ÷ 1桁の割り算",
       7: "四則混合計算",
@@ -2817,6 +2869,189 @@
       state.practiceIndex = firstUnclearedIdx;
       renderPracticeQuestion();
       switchScreen("screen-practice");
+    }
+
+    // =========================================================
+    // 授業用 宿題・20問ドリル 進捗モニター
+    // =========================================================
+    let monitorActiveTab = "drill"; // "drill" | "homework"
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    document.querySelectorAll(".monitor-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        monitorActiveTab = btn.dataset.mtab;
+        document.querySelectorAll(".monitor-tab").forEach(b => {
+          b.className = b.dataset.mtab === monitorActiveTab
+            ? "monitor-tab flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-indigo-600 text-white transition"
+            : "monitor-tab flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition";
+        });
+        renderTeacherMonitorBody();
+      });
+    });
+
+    document.getElementById("monitor-student-select").addEventListener("change", renderTeacherMonitorBody);
+    document.getElementById("monitor-status-filter").addEventListener("change", renderTeacherMonitorBody);
+    document.getElementById("btn-refresh-monitor").addEventListener("click", () => fetchResultsFromGAS(true));
+
+    function refreshTeacherMonitorUI() {
+      const sel = document.getElementById("monitor-student-select");
+      const prev = sel.value;
+      const names = new Set();
+      (window.teacherRecords || []).forEach(r => r.studentName && names.add(r.studentName));
+      (window.teacherPracticeLogs || []).forEach(l => l.studentName && names.add(l.studentName));
+
+      sel.innerHTML = "";
+      if (names.size === 0) {
+        sel.innerHTML = `<option value="">生徒データなし</option>`;
+      } else {
+        Array.from(names).forEach(n => {
+          const opt = document.createElement("option");
+          opt.value = n;
+          opt.textContent = `👤 ${n}`;
+          sel.appendChild(opt);
+        });
+        if (prev && names.has(prev)) sel.value = prev;
+      }
+      renderTeacherMonitorBody();
+    }
+
+    function buildAttemptHTML(subLogs) {
+      if (!subLogs || subLogs.length === 0) {
+        return `<span class="text-slate-400">未回答</span>`;
+      }
+      return subLogs.map(l => {
+        const cls = l.isCorrect ? "text-emerald-700 bg-emerald-50 border-emerald-200" : "text-rose-700 bg-rose-50 border-rose-200";
+        return `<span class="inline-block px-1.5 py-0.5 rounded border font-mono ${cls}">${l.isCorrect ? "⭕" : "❌"} ${escapeHtml(l.userAnswer)}</span>`;
+      }).join(` <span class="text-slate-400">→</span> `);
+    }
+
+    function getStatusInfo(subLogs) {
+      if (!subLogs || subLogs.length === 0) {
+        return { key: "untouched", hasMistake: false, solved: false, badge: `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-500 font-bold">⬜ 未着手</span>` };
+      }
+      const solved = subLogs.some(l => l.isCorrect);
+      const hasMistake = subLogs.some(l => !l.isCorrect);
+      if (solved && !hasMistake) {
+        return { key: "clear", hasMistake: false, solved: true, badge: `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">✅ 一発クリア</span>` };
+      }
+      if (solved && hasMistake) {
+        return { key: "clear_retry", hasMistake: true, solved: true, badge: `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">🟡 誤答後クリア</span>` };
+      }
+      return { key: "wrong", hasMistake: true, solved: false, badge: `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">❌ 不正解中</span>` };
+    }
+
+    function renderTeacherMonitorBody() {
+      const body = document.getElementById("teacher-monitor-body");
+      const student = document.getElementById("monitor-student-select").value;
+      const filter = document.getElementById("monitor-status-filter").value;
+      const allLogs = (window.teacherPracticeLogs || []).filter(l => !student || l.studentName === student);
+
+      if (monitorActiveTab === "drill") {
+        // ▼ 20問ドリルタブ (SimIdx: 101〜120)
+        const drills = window.teacherDrillBank || [];
+        if (drills.length === 0) {
+          body.innerHTML = `<p class="bg-slate-50 rounded-xl p-4 text-center text-slate-400">20問ドリルデータがありません。</p>`;
+          return;
+        }
+        const grouped = {};
+        drills.forEach(d => { (grouped[d.qid] = grouped[d.qid] || []).push(d); });
+
+        body.innerHTML = "";
+        Object.keys(grouped).map(Number).sort((a, b) => a - b).forEach(qid => {
+          const items = grouped[qid].sort((a, b) => a.drillNo - b.drillNo);
+          let clearCnt = 0, wrongCnt = 0, mistakeAnyCnt = 0;
+
+          const rowsHTML = items.map(d => {
+            const subLogs = allLogs.filter(l => l.qid === qid && l.simIdx === d.simIdx);
+            const st = getStatusInfo(subLogs);
+            if (st.solved) clearCnt++;
+            if (st.key === "wrong") wrongCnt++;
+            if (st.hasMistake) mistakeAnyCnt++;
+
+            if (filter === "mistake" && !st.hasMistake) return "";
+            if (filter === "unsolved" && st.solved) return "";
+
+            const exprDisp = d.type === "fill-fraction" ? d.expr : d.expr.replace(/\[[a-z]\]/g, "□");
+            return `
+              <div class="p-2.5 rounded-xl border ${st.key === "wrong" ? "border-rose-200 bg-rose-50/30" : "border-slate-100 bg-white"} flex flex-col gap-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-slate-800">#${d.drillNo} ${escapeHtml(exprDisp)} <span class="text-indigo-600">(正解: ${escapeHtml(d.displayCorrect)})</span></span>
+                  <span class="shrink-0">${st.badge}</span>
+                </div>
+                <div class="text-[11px] flex flex-wrap items-center gap-1">
+                  <span class="text-slate-400 font-semibold">解答履歴:</span>
+                  ${buildAttemptHTML(subLogs)}
+                </div>
+              </div>`;
+          }).filter(Boolean).join("");
+
+          if (filter !== "all" && !rowsHTML) return;
+
+          const details = document.createElement("details");
+          details.className = "rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden";
+          if (wrongCnt > 0 || filter === "mistake") details.open = true;
+          details.innerHTML = `
+            <summary class="cursor-pointer list-none px-4 py-3 flex flex-wrap items-center justify-between gap-2 hover:bg-indigo-50/40">
+              <span class="font-extrabold text-sm text-slate-900">Q${qid}：${DRILL_UNIT_LABELS[qid] || "類題"}</span>
+              <div class="flex items-center gap-1.5 text-[11px] font-bold">
+                <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800">✅ ${clearCnt}/${items.length}</span>
+                ${mistakeAnyCnt > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700">誤答あり ${mistakeAnyCnt}</span>` : ""}
+              </div>
+            </summary>
+            <div class="p-3 pt-1 space-y-2 border-t border-slate-200/70">${rowsHTML || '<p class="text-center text-slate-400 py-2">該当なし</p>'}</div>
+          `;
+          body.appendChild(details);
+        });
+
+        if (!body.innerHTML) {
+          body.innerHTML = `<p class="bg-slate-50 rounded-xl p-4 text-center text-slate-400">条件に一致する問題はありません。</p>`;
+        }
+      } else {
+        // ▼ 前回の宿題タブ（テスト誤答の通常類題: SimIdx 0, 1）
+        const rec = (window.teacherRecords || []).find(r => !student || r.studentName === student);
+        const targetQids = (rec && rec.wrongIds && rec.wrongIds.length)
+          ? rec.wrongIds.map(Number)
+          : QUESTIONS.map(q => q.id);
+
+        body.innerHTML = "";
+        targetQids.forEach(qid => {
+          const q = QUESTIONS.find(item => item.id === qid);
+          if (!q || !q.similar) return;
+
+          q.similar.forEach((sim, idx) => {
+            const subLogs = allLogs.filter(l => l.qid === qid && l.simIdx === idx);
+            const st = getStatusInfo(subLogs);
+            if (filter === "mistake" && !st.hasMistake) return;
+            if (filter === "unsolved" && st.solved) return;
+
+            const exprDisp = sim.type === "fill" ? sim.expr.replace(/\[[a-z]\]/g, "□")
+              : sim.type === "fill-fraction" ? sim.leftHTML
+              : sim.jp;
+
+            const row = document.createElement("div");
+            row.className = `p-3 rounded-xl border ${st.key === "wrong" ? "border-rose-200 bg-rose-50/40" : "border-slate-200 bg-white"} space-y-1.5`;
+            row.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-indigo-700">Q${qid} 類題${idx + 1}</span>
+                ${st.badge}
+              </div>
+              <div class="text-slate-800 font-bold">${exprDisp} <span class="text-indigo-600">(正解: ${escapeHtml(sim.displayCorrect)})</span></div>
+              <div class="text-[11px] flex flex-wrap items-center gap-1">
+                <span class="text-slate-400 font-semibold">解答履歴:</span>
+                ${buildAttemptHTML(subLogs)}
+              </div>
+            `;
+            body.appendChild(row);
+          });
+        });
+
+        if (!body.innerHTML) {
+          body.innerHTML = `<p class="bg-slate-50 rounded-xl p-4 text-center text-slate-400">条件に一致する宿題はありません。</p>`;
+        }
+      }
     }
 
   </script>

@@ -173,6 +173,12 @@
         📊 View My Results / テスト結果を見る
       </button>
 
+      <!-- ▼ 追加：単元別20問ドリルボタン -->
+      <button id="btn-open-drill-menu" type="button"
+        class="mt-2.5 w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm transition active:scale-[0.98]">
+        🎯 Unit Drill (20 Qs each) / 単元別20問ドリル
+      </button>
+
       <p id="homework-login-status" class="hidden mt-2 text-center text-xs font-bold text-rose-600"></p>
 
 
@@ -518,6 +524,20 @@
           Finish / 採点する
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Unit Drill Picker Modal -->
+  <div id="modal-drill-picker" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[85vh] flex flex-col shadow-2xl animate-fade">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">🎯 単元別20問ドリル</h3>
+          <p class="text-xs text-slate-500">解きたい問題を選んでスタート（続きから再開できます）</p>
+        </div>
+        <button id="btn-close-drill-picker" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+      <div id="drill-unit-list" class="space-y-2 overflow-y-auto pb-2"></div>
     </div>
   </div>
 
@@ -2660,6 +2680,144 @@
         statusEl.className = "mt-2 text-center text-xs font-bold text-rose-600";
       }
     });
+    
+    const DRILL_UNIT_LABELS = {
+      6: "3桁 ÷ 1桁の割り算",
+      7: "四則混合計算",
+      8: "かっこ付き四則混合",
+      11: "小数 × 小数",
+      12: "小数 ÷ 小数",
+      14: "分数の約分",
+      17: "分数 × 分数",
+      18: "分数 ÷ 分数"
+    };
+
+    function exprToLeftHTML(expr) {
+      return String(expr || "").replace(/(\d+)\/(\d+)/g, (_, n, d) => fracHTML(n, d));
+    }
+
+    document.getElementById("btn-close-drill-picker").addEventListener("click", () => {
+      document.getElementById("modal-drill-picker").classList.add("hidden");
+    });
+
+    document.getElementById("btn-open-drill-menu").addEventListener("click", async () => {
+      const name = (document.getElementById("student-name").value || "").trim();
+      const statusEl = document.getElementById("homework-login-status");
+
+      if (!name) {
+        statusEl.textContent = "⚠️ 名前を入力してください / Please enter your name.";
+        statusEl.className = "mt-2 text-center text-xs font-bold text-rose-600";
+        statusEl.classList.remove("hidden");
+        return;
+      }
+
+      statusEl.textContent = "☁️ 20問ドリルを読み込み中... / Loading drills...";
+      statusEl.className = "mt-2 text-center text-xs font-bold text-indigo-600";
+      statusEl.classList.remove("hidden");
+
+      try {
+        const url = getActiveGasUrl();
+        const sep = url.includes("?") ? "&" : "?";
+        const res = await fetch(`${url}${sep}mode=drill_bank&name=${encodeURIComponent(name)}`);
+        const data = await res.json();
+
+        if (data.status !== "ok" || !data.drills || data.drills.length === 0) {
+          statusEl.textContent = "⚠️ ドリル問題が見つかりませんでした。";
+          statusEl.className = "mt-2 text-center text-xs font-bold text-amber-600";
+          return;
+        }
+
+        state.studentName = name;
+        statusEl.classList.add("hidden");
+
+        // QIDごとにグルーピング
+        const grouped = {};
+        data.drills.forEach(d => {
+          if (!grouped[d.qid]) grouped[d.qid] = [];
+          grouped[d.qid].push(d);
+        });
+
+        const clearedSet = new Set(
+          (data.logs || []).filter(l => l.isCorrect).map(l => `${l.qid}_${l.simIdx}`)
+        );
+
+        const listEl = document.getElementById("drill-unit-list");
+        listEl.innerHTML = "";
+
+        Object.keys(grouped).map(Number).sort((a, b) => a - b).forEach(qid => {
+          const items = grouped[qid].sort((a, b) => a.drillNo - b.drillNo);
+          const clearedCount = items.filter(it => clearedSet.has(`${it.qid}_${it.simIdx}`)).length;
+          const allDone = clearedCount >= items.length;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "w-full text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition flex items-center justify-between gap-2";
+          btn.innerHTML = `
+            <div>
+              <p class="font-extrabold text-sm text-slate-900">Q${qid}：${DRILL_UNIT_LABELS[qid] || "類題ドリル"}</p>
+              <p class="text-xs text-slate-500 mt-0.5">${items.length}問セット</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${allDone ? "bg-emerald-100 text-emerald-700" : "bg-indigo-50 text-indigo-700"}">
+              ${allDone ? "✅ 完了" : `${clearedCount} / ${items.length} クリア`}
+            </span>
+          `;
+          btn.addEventListener("click", () => {
+            document.getElementById("modal-drill-picker").classList.add("hidden");
+            startUnitDrill(qid, items, clearedSet);
+          });
+          listEl.appendChild(btn);
+        });
+
+        document.getElementById("modal-drill-picker").classList.remove("hidden");
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "❌ 読み込みに失敗しました。もう一度試してください。";
+        statusEl.className = "mt-2 text-center text-xs font-bold text-rose-600";
+      }
+    });
+
+    function startUnitDrill(qid, items, clearedSet) {
+      state.practiceReturnTarget = "start";
+      document.getElementById("btn-exit-practice").textContent = "← Home / トップへ戻る";
+
+      state.practiceQueue = [];
+      state.practiceAnswers = {};
+      let firstUnclearedIdx = 0;
+      let foundUncleared = false;
+
+      items.forEach((d, idx) => {
+        const key = `${qid}_${d.simIdx}`;
+        const isFrac = d.type === "fill-fraction";
+        const simObj = {
+          type: d.type,
+          en: d.en,
+          jp: d.jp,
+          expr: isFrac ? undefined : d.expr,
+          leftHTML: isFrac ? exprToLeftHTML(d.expr) : undefined,
+          answers: isFrac ? { a: d.ansA, b: d.ansB } : { a: d.ansA },
+          displayCorrect: d.displayCorrect,
+          expEn: d.expEn,
+          expJa: d.expJa
+        };
+        const alreadyCleared = clearedSet.has(key);
+        if (!alreadyCleared && !foundUncleared) {
+          firstUnclearedIdx = idx;
+          foundUncleared = true;
+        }
+        state.practiceQueue.push({ key, originId: qid, simIdx: d.simIdx, simIndex: d.drillNo, data: simObj });
+        state.practiceAnswers[key] = {
+          choice: null,
+          inputs: {},
+          dontKnow: false,
+          checked: alreadyCleared,
+          isCorrect: alreadyCleared
+        };
+      });
+
+      state.practiceIndex = firstUnclearedIdx;
+      renderPracticeQuestion();
+      switchScreen("screen-practice");
+    }
 
   </script>
 </body>
